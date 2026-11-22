@@ -1,0 +1,140 @@
+// The built-from-source backend on the fake Spindle host (tests/fake.js): no host, no model provider, no network.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { fake } from './fake.js';
+import { start, KOREAN, sanitize } from '../src/backend.js';
+
+const U = 'u1';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function boot(opts = {}) {
+    const f = fake({ lean: true, ...opts });
+    const stop = await start(f.api, { debounceMs: 0 });
+    const rpc = async (method, path, body, user = U) => (await f.rpc(method, path, body, user));
+    return { f, stop, rpc };
+}
+const data = r => { assert.ok(r.ok, `rpc failed: ${r.error}`); return r.data; };
+async function world(rpc, f, chat = 'chat-a') {
+    const w = data(await rpc('POST', 'world-archive/worlds', { name: '달빛호수' }));
+    data(await rpc('PUT', `world-archive/rooms/${chat}`, { worldId: w.worldId }));
+    data(await rpc('POST', `world-archive/worlds/${w.worldId}/entities`, { type: 'person', name: '하루', fields: { appearance: '검은 머리의 빵집 사장' }, description: '무뚝뚝하다' }));
+    data(await rpc('POST', `world-archive/worlds/${w.worldId}/entities`, { type: 'place', name: '빵집', description: '30년 된 가게' }));
+    return w;
+}
+
+test('status: the screen compares the server version with its own (the upstream one, no -lv suffix)', async () => {
+    const { rpc, stop } = await boot();
+    const s = data(await rpc('GET', 'world-archive/status'));
+    assert.equal(s.version, '0.8.3-beta');
+    assert.equal(s.contract, 2);
+    await stop();
+});
+
+test('a world: create, link a room, settings, preview, and the data lands in the user storage', async () => {
+    const { f, rpc, stop } = await boot();
+    f.addMessages('chat-a', [{ role: 'user', content: '하루, 빵집 열었어?' }, { role: 'assistant', content: '하루는 빵집 문을 열었다.' }]);
+    const w = await world(rpc, f);
+    const pv = data(await rpc('GET', 'world-archive/rooms/chat-a/preview'));
+    assert.match(pv.text, /하루/);
+    assert.ok([...f.files.keys()].some(k => k.startsWith(`${U}:world-archive/`)), 'files in storage');
+    assert.deepEqual(data(await rpc('GET', 'world-archive/rooms/chat-a/entities')).worldId, w.worldId);
+    await stop();
+});
+
+test('{{world}} macro answers with the original render, per room', async () => {
+    const { f, rpc, stop } = await boot();
+    f.addMessages('chat-a', [{ role: 'user', content: '하루가 빵집에 있어' }, { role: 'assistant', content: '하루는 빵집 문을 열었다.' }]);
+    await world(rpc, f);
+    const m = f.macros.get('world');
+    assert.ok(m && f.macros.get('world_looks'));
+    const text = await m.handler({ chatId: 'chat-a', userId: U });
+    assert.match(text, /하루/);
+    assert.equal(await m.handler({ chatId: 'chat-none', userId: U }), '');
+    await stop();
+});
+
+test('the original spelling {{세계}} / {{세계외형}} is filled by the interceptor', async () => {
+    const { f, rpc, stop } = await boot();
+    f.addMessages('chat-a', [{ role: 'user', content: '하루가 빵집에 있어' }, { role: 'assistant', content: '하루는 빵집 문을 열었다.' }]);
+    await world(rpc, f);
+    const prompt = [{ role: 'system', content: '앞\n{{세계}}\n뒤' }, { role: 'system', content: '{{세계외형}}' }, { role: 'user', content: '안녕' }];
+    const out = await f.intercept(prompt, { userId: U, chatId: 'chat-a' });
+    assert.match(out.messages[0].content, /하루/);
+    assert.ok(!out.messages[0].content.includes('{{세계}}'));
+    assert.ok(!out.messages[1].content.includes('{{세계외형}}'));
+    assert.equal(out.messages[2].content, '안녕');
+    // a prompt without the spellings is returned as it came
+    const plain = [{ role: 'user', content: 'x' }];
+    assert.deepEqual((await f.intercept(plain, { userId: U })).messages, plain);
+    // no world linked: the spelling is removed, not left in the prompt
+    const none = await f.intercept([{ role: 'system', content: 'a{{세계}}b' }], { userId: U, chatId: 'chat-none' });
+    assert.equal(none.messages[0].content, 'ab');
+    assert.deepEqual(KOREAN.map(k => k[0]), ['{{::세계외형}}', '{{세계외형}}', '{{::세계}}', '{{세계}}']);
+    // the form Lumiverse's macro parser leaves (seen on a real host: {{세계}} comes out as {{::세계}})
+    const seen = await f.intercept([{ role: 'system', content: 'x {{::세계}} y {{::세계외형}} z' }], { userId: U, chatId: 'chat-a' });
+    assert.ok(!seen.messages[0].content.includes('{{') && /하루/.test(seen.messages[0].content));
+    await stop();
+});
+
+test('braces inside the world text cannot become macros', () => {
+    assert.ok(!sanitize('{{user}} 와 {{char}}').includes('{{'));
+});
+
+test('users are separate: another user sees nothing of this one', async () => {
+    const { f, rpc, stop } = await boot();
+    await world(rpc, f);
+    const other = data(await rpc('GET', 'world-archive/worlds', undefined, 'u2'));
+    assert.deepEqual(other.worlds, []);
+    await stop();
+});
+
+test('automatic reading: a reply ends, the model is asked with the chat read through pages, items land with their evidence', async () => {
+    const { f, rpc, stop } = await boot();
+    const w = data(await rpc('POST', 'world-archive/worlds', { name: '달빛호수' }));
+    data(await rpc('PUT', 'world-archive/rooms/chat-a', { worldId: w.worldId }));
+    const conn = f.connections[0].id;
+    data(await rpc('PATCH', `world-archive/worlds/${w.worldId}`, { revision: w.revision, auto: { enabled: true, connectionId: conn } }));
+    f.addMessages('chat-a', Array.from({ length: 8 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: i % 2 ? `서아는 달빛호수 근처 은방울 카페에서 일했다. ${i}` : `서아는 은방울 카페 이야기를 했다 ${i}` })));
+    for (const m of f.messages.get('chat-a')) f.emit('MESSAGE_SENT', { chatId: 'chat-a', message: m }, U);   // the host's events keep the snapshot current
+    f.model = async () => JSON.stringify({ items: [{ type: 'place', name: '은방울 카페', fields: {}, memo: '달빛호수 근처의 카페', evidence: '서아는 달빛호수 근처 은방울 카페에서 일했다.' }], relations: [], timetable: [], calendar: [] });
+    const read = data(await rpc('POST', 'world-archive/rooms/chat-a/auto', { all: true }));
+    void read;
+    await wait(200);
+    const list = data(await rpc('GET', `world-archive/worlds/${w.worldId}/entities`)).entities;
+    assert.ok(f.state.modelCalls.length >= 1, 'the model was asked');
+    assert.equal(f.state.modelCalls[0].connection_id, conn);
+    assert.ok(list.some(e => e.name === '은방울 카페'), JSON.stringify(list.map(e => e.name)));
+    // reading went through pages, not a bare read of the whole chat
+    assert.ok(f.state.messageReads.length > 0);
+    assert.ok(f.state.messageReads.every(r => r && (r.limit != null || r.tail != null)), JSON.stringify(f.state.messageReads));
+    await stop();
+});
+
+test('a branch inherits the world, a deleted chat loses its link', async () => {
+    const { f, rpc, stop } = await boot();
+    await world(rpc, f);
+    f.chats.set('chat-b', { id: 'chat-b', name: 'b', metadata: {} });
+    f.emit('CHAT_FORKED', { sourceChatId: 'chat-a', forkedChatId: 'chat-b' }, U);
+    await wait(50);
+    assert.ok(data(await rpc('GET', 'world-archive/rooms/chat-b')).worldId);
+    f.emit('CHAT_DELETED', { id: 'chat-b' }, U);
+    await wait(50);
+    assert.equal(data(await rpc('GET', 'world-archive/rooms/chat-b')).worldId ?? null, null);
+    await stop();
+});
+
+test('GET /api/chats/:id answers the room name for the screen; a chat that is not the user\'s is refused', async () => {
+    const { f, rpc, stop } = await boot();
+    const r = data(await rpc('GET', 'chats/chat-a'));
+    assert.equal(r.id, 'chat-a');
+    const miss = await rpc('GET', 'chats/nope');
+    assert.equal(miss.ok, false);
+    await stop();
+});
+
+test('dist/backend.js passes the host\'s static scan (regexes copied from Lumiverse)', async () => {
+    if (!existsSync(new URL('../dist/backend.js', import.meta.url))) return;
+    const src = readFileSync(new URL('../dist/backend.js', import.meta.url), 'utf8');
+    const { SCAN } = await import('../scripts/scan-patterns.mjs');
+    for (const re of SCAN) assert.ok(!re.test(src), `dist/backend.js matches ${re}`);
+});

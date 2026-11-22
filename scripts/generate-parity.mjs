@@ -1,0 +1,108 @@
+// Writes docs/marinara-world-archive-1504273-parity.md: the manual parts (없음 / 대역 / how each host difference is met) plus the
+// tables made from the pinned original itself (every button handler of the screen, every route of the server module), so a row cannot be
+// forgotten. tests/parity.test.js checks that every row's id is in the built extension.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const ext = readFileSync(`${ROOT}vendor/upstream/extension/extension.js`, 'utf8');
+const svc = readFileSync(`${ROOT}vendor/upstream/world-archive/lib/service.cjs`, 'utf8');
+const pins = JSON.parse(readFileSync(`${ROOT}vendor/PINS.json`, 'utf8'));
+
+export const buttons = () => {
+    const acts = [...new Set([...ext.matchAll(/data-act="([a-z-]+)"/g)].map(m => m[1]))];
+    const handlers = [...new Set([...ext.matchAll(/^    '?([a-z][a-z0-9-]*)'?: \(/gm)].map(m => m[1]))];
+    const label = a => { const m = ext.match(new RegExp(`data-act="${a}"[^>]*>([^<$]{1,40})`)); return m ? m[1].trim().replace(/\$\{[^}]*\}/g, '…') : ''; };
+    return [...new Set([...acts, ...handlers])].sort().map(id => ({ id, label: acts.includes(id) ? label(id) : '(입력칸 · 폼 동작)' }));
+};
+export const routes = () => [...svc.matchAll(/r\.(get|post|put|patch|delete)\('([^']*)'/g)].map(m => `${m[1].toUpperCase()} ${m[2]}`);
+
+export function generateParity() {
+    const b = buttons(), r = routes();
+    const doc = `# 세계관 설정집 0.8.3-beta (원작 ${pins.commit.slice(0, 7)}) → Lumiverse 이식 동등성 표
+
+원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 \`${pins.commit}\` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
+이식판: \`0.8.3-beta-lv.1\`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 \`scripts/generate-parity.mjs\`가 원작 파일에서 뽑아 만들고, \`tests/parity.test.js\`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
+
+## 맨 위: 없음 · 대역 · 앵커(생성) 변환
+
+### 없음 (이식하지 않음 — Marinara 서버에 끼우는 장치라 Lumiverse에는 대상이 없음)
+| 원작 | 이유 |
+|---|---|
+| \`world-archive/marinara-world-archive-runtime.cjs\` (NODE_OPTIONS preload, 서버 파일 메모리 패치) | Marinara 서버 \`app.js\`·\`macro-engine.js\`에 끼우는 장치. Lumiverse는 확장이 Spindle로 설치되고 패치할 서버 파일이 없음. 그 장치가 하던 일(매크로 · 라우트 · 훅)은 아래 「대역」으로 같은 일을 함 |
+| \`install.sh\` · \`install.ps1\` (도커/직접/Termux/Windows 설치기, 업데이트·롤백·uninstall) | Marinara 서버 폴더·compose를 고치는 설치기. Lumiverse는 확장 설치 화면(GitHub 주소)이 설치·업데이트·삭제를 맡음 |
+| README 「설치 확인」 로그 3줄 (\`[world-archive] v… applied: …\`) | preload가 찍는 줄. Lumiverse에는 확장 로그 한 줄(\`API ready at /api/world-archive …\`) |
+| manifest \`marinara.personal-extension\` (\`full_page_access\`, \`enabled:false\`) | Marinara 개인 확장 형식. Lumiverse는 \`spindle.json\` |
+| 프리셋 「프롬프트 구성」 보기에서 \`{{세계}}\` 섹션 확인(README 3) | Marinara 화면. Lumiverse는 자기 프롬프트 미리보기가 같은 일을 함(확장 쪽 기능 아님) |
+
+### 대역 (같은 일을 하지만 호스트 쪽 수단이 다름)
+| 원작 | 이식판의 대역 | 확인 |
+|---|---|---|
+| 매크로 \`{{세계}}\` · \`{{세계외형}}\` (서버 매크로 엔진에 글자 바꾸기 끼움) | **\`{{world}}\` · \`{{world_looks}}\`** 매크로(원작이 원래 받는 영어 이름, Lumiverse 매크로 이름은 영문·숫자·\`_\`·\`-\`만 됨) **+ 인터셉터가 프롬프트 안의 \`{{세계}}\` · \`{{세계외형}}\` 를 채움.** 실제 Lumiverse 프롬프트 조립(드라이런, 모델 호출 없음)에서 \`{{세계}}\`가 \`{{::세계}}\`로 바뀌어 남는 것을 확인해 두 모양 모두 채움 | ✅ 드라이런으로 \`{{::세계}}\` 관측 · ✅ 시험(\`tests/backend.test.js\`) · ⚠️ 프리셋 글에서도 같은 모양으로 남는지는 채팅 글로만 관측 |
+| 서버 훅 \`preHandler /api/generate\` (답변 전 장면 파악, 1.5초) | 매크로 안에서 같은 훅을 불러 장면을 먼저 파악하고(비동기 매크로, 호스트가 5초까지 기다림), 인터셉터는 사용자 메시지를 \`userMessage\`로 넘김 | ✅ 시험 |
+| 서버 훅 \`onResponse /api/generate\` (답변 뒤 6메시지마다 읽기 예약) | \`GENERATION_ENDED\` 이벤트 → 마지막 메시지 몇 개만 다시 읽고(tail) 원작의 같은 훅 호출 | ✅ 시험 |
+| 서버 훅 \`onSend /api/chats/:id/branch\` (가지 채팅이 세계관 이어받음) · \`DELETE /api/chats/:id\` (연결 지움) | \`CHAT_FORKED\` · \`CHAT_DELETED\` 이벤트 → 원작의 같은 훅 호출 | ✅ 시험 |
+| 저장 위치 \`<DATA_DIR>/world-archive\` (파일) | 사용자별 확장 저장소 \`world-archive/…\`(같은 파일 이름·같은 JSON을 메모리 파일 트리로 읽고 쓰고 뒤에서 저장). 사용자마다 따로 | ✅ 시험(재시작 뒤 복원, 사용자 분리) |
+| 대화 읽기 (Marinara DB) | Spindle \`chat.getMessages\`를 **200개씩 쪽으로** 한 번 읽어 이벤트로 최신 유지, 답변 뒤엔 끝 30개만 다시. 대화를 통째로 반복 조회하지 않음 | ✅ 시험 |
+| 모델 호출 (Marinara 연결·키) | \`generate.quiet\`(연결 id만 넘김, 키는 호스트가 가짐). JSON 모드 먼저, \`response_format\` 거절 시 없이 다시 — 원작과 같음. DeepSeek 연결은 호스트의 \`reasoning: off\`(원작 \`callOptions\`의 thinking 끄기) | ✅ 시험 |
+| 숨김 메시지 | 원작은 \`hiddenFromAI\` 메시지를 읽기에서 뺌(요약으로 숨긴 것은 읽음). Lumiverse의 숨김은 요약한 과거를 프롬프트에서 빼는 수단이라 **숨긴 메시지도 이야기로 읽음**(기억 서재 이식판과 같은 결정) | ⚠️ 원작과 다른 동작 — 숨김 메시지를 일부러 읽기에서 빼는 쓰임이 막힘 |
+| 「번역 프리셋·단어장」 확장의 단어장(서버가 Marinara 확장 저장소에서 읽음) | LV-Translator(\`st_translator\`)가 채팅 메타데이터에 내놓는 단어장 글(LV-TX v1, \`A = B\` 줄, 해시가 맞을 때만)을 읽음. 읽기만 함 | ✅ 시험 · ⚠️ 실제 LV-Translator와 맞춰 본 적 없음 |
+| 기억 서재의 이야기 날짜·기억 언어 (서버 안에서 \`app.inject('/api/memory-module/chats/:id')\`) | rpcPool 요청 통로(\`anon_world_lv.mem-req\` 게시 → \`anon_memory_lv.world-room\` 읽기). **기억 서재 쪽에 그 끝점이 아직 없어** 지금은 「기억 서재 없음」과 같게 동작(원작이 기억 서재 없을 때 하는 그대로: 장면 글에서 직접 날짜 읽기 · 방 언어는 글자로 판단) | ✅ 시험(가짜 기억 서재) · ⚠️ 실제 기억 서재 쪽 변경 필요(\`docs/memory-library-interop.md\`) |
+| 서버 쪽 \`globalThis.__marinaraWorldArchive.api\` (같은 서버 안 다른 모듈이 부름) | rpcPool 끝점 \`anon_world_lv.api\`(요청 통로 \`wa-req\`, 기억 서재만 허용, \`chats\`·\`chat_mutation\` 권한 둘 다 필요, 채팅 소유 확인). 같은 이름·같은 모양의 함수 7개 + HTTP | ✅ 시험 · ⚠️ 기억 서재 쪽 변경 필요 |
+| 화면의 \`fetch('/api/world-archive/…')\` · \`fetch('/api/chats/:id')\` | 같은 문자열을 Spindle 프런트↔백엔드 통로 프레임으로 보내는 \`fetch\` 대역(화면 함수의 매개변수로 가림) | ✅ 브라우저 QA |
+| \`localStorage['marinara-active-chat-id']\` (열린 채팅) | 같은 이름을 부르면 Lumiverse의 열린 채팅 id를 돌려주는 \`localStorage\` 대역(다른 키는 진짜 \`localStorage\`) | ✅ 시험 · ✅ 브라우저 QA |
+| \`GET /api/chats/:id\` (채팅 이름) | 백엔드 라우터가 \`chats.get\`으로 \`{ id, name }\` 답함 | ✅ 시험 |
+| 매크로 결과 안의 \`{{\` \`}}\` | 호스트가 매크로 결과를 다시 풀어 읽으므로 글 속 \`{{ }}\` 사이에 폭 없는 공백 한 글자를 끼움(글자 모양은 그대로) | ✅ 시험 |
+| 확장 서랍(boricha417)에 담김 | Lumiverse엔 그 서랍이 없음. 원작의 **WORLD ARCHIVE 티켓 버튼**(끌어서 옮기기 포함)은 원작 코드 그대로 뜨고, 덤으로 Ctrl+K 「세계관 설정집 열기」 명령이 같은 버튼을 누름 | ✅ 브라우저 QA |
+
+### 앵커(생성) 변환 — 원작 파일은 바이트 그대로, 생성물에서만
+\`scripts/generate-lib.mjs\`, \`scripts/generate-screen.mjs\`가 만들고 \`src/generated/\`에 둠(git 제외). 원작 파일 어디에도 손대지 않음.
+| 대상 | 변환 | 횟수 |
+|---|---|---|
+| 서버 모듈 14개(\`lib/*.cjs\`, \`lib/vendor/{glossary,sentences,storydate}.cjs\`) | 모듈마다 함수 하나로 감쌈(사용자마다 별개의 모듈 사본). \`process.\` → \`hostProcess.\`(Lumiverse 확장 검사가 \`process.env\` 글자를 거절), \`globalThis\` → \`hostGlobal\`(원작이 \`globalThis.__marinaraWorldArchive\`에 매다는 것을 사용자별 객체로) | service.cjs에서 7 + 7, 나머지 0 |
+| \`lib/vendor/engine.cjs\` | 넣지 않음(Marinara 서버 코드를 불러오는 파일). 원작 자신의 \`_test.useEngine\`으로 \`src/adapter/engine.js\`를 끼움. 이 파일에서 \`parseJsonObject\` 함수 하나만 같은 글자 그대로 잘라 씀(앵커로 정확히 1곳) | 1 |
+| \`extension/extension.js\` | 함수 \`runScreen(fetch, localStorage)\`의 몸통으로 **글자 그대로** 넣음. 바뀌는 것은 두 매개변수뿐 | 0 (글 안 수정 없음) |
+
+### 원작과 다른 동작 (이식으로 생긴 것)
+- 숨김 메시지도 읽음(위 대역 표).
+- 처음 이식: \`{{세계}}\`는 위 방식으로 채우지만, 호스트가 \`{{::세계}}\`로 바꾸는 방식은 호스트 버전에 따라 달라질 수 있음.
+- 사용자별 저장이라 같은 Lumiverse의 다른 사용자는 세계관을 공유하지 않음(원작은 서버 하나에 데이터 하나).
+
+## 원작이 그대로 도는 것 (생성 화면·서버 모듈에 원문 포함)
+- 화면 \`extension/extension.js\` ${ext.split('\n').length}줄 전체, 서버 모듈 \`lib/*.cjs\` 전체. 아래 표의 모든 행은 **있음**(원작 코드가 그대로 실행됨).
+- 원작 시험 \`tests/*.test.cjs\` 292개는 vendor 안에서 **원본 그대로** 돌려 통과(\`npm run test:upstream\`). 설치기 시험(\`install*.test.cjs\` 4개)과 preload 시험(\`runtime.test.cjs\`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
+
+## 버튼·화면 동작 (${b.length}개, 원작 \`extension.js\`의 \`data-act\` · 폼 동작 처리기)
+| id | 원작 표시(첫 글자) | 이식판 |
+|---|---|---|
+${b.map(x => `| \`${x.id}\` | ${x.label || '(아이콘·변수 글자)'} | 있음 |`).join('\n')}
+
+## 서버 경로 (${r.length}개, 원작 \`service.cjs\` \`/api/world-archive\` 아래)
+| 경로 | 이식판 |
+|---|---|
+${r.map(x => `| \`${x}\` | 있음 (라우터에 그대로 올림, 같은 처리기) |`).join('\n')}
+
+## 기능 · 설정 (README · 화면 설명 기준)
+| 원작 기능 | 이식판 |
+|---|---|
+| 세계관 만들기 · 방에 연결 · 연결 끊기 · 「이 방」 읽기 | 있음 |
+| 세계관 정보: 이름·설명·글자 수(추천 단추)·넣는 방식(장면/전부)·자동 반영·연결(모델) 고르기·정리 언어·이름 표기 | 있음 (연결 목록은 Lumiverse 연결 프로필) |
+| 지난 대화도 읽기 · 지금 읽기 · 다시 읽기 · 6메시지마다 자동 읽기 | 있음 (대화는 쪽으로 읽음, 대역 표) |
+| 인물 · 장소 · 집단 · 규칙 · 시스템 · 일정 · 역사 · 기타 목록·카드·고치기·칸 추가 · 직접 쓴 칸 보호(sources=manual) | 있음 |
+| 같은 것일 수 있음 · 서로 다른 말을 해요 · 정리 후보(잡다한 설정 정리) · 합치기 · 지우기(휴지통) | 있음 |
+| 장소 위치 · 규칙 적용되는 곳 · 규칙 주제 · 인물 종 · 머리색 눈색 채우기 | 있음 (모델 호출은 \`generate.quiet\`) |
+| 관계(더하기·종류·방향·빼기·「지금대로」) · 소속 명단 · 시간표 · 학사일정 · 점수판 · 「한 번 나옴」 | 있음 |
+| 기록(변경 기록)과 하나씩 되돌리기 · 백업 내려받기 · 복원(가져오기) · 지운 세계관 \`trash/\` 사본 | 있음 (백업은 Blob 내려받기, 시험으로 확인) |
+| 보기: 원문 · 한국어(번역해서 보기, 한국어로 고치고 되돌리기) · 영어 방 | 있음 |
+| 프롬프트 넣기: 고정 → 장면 인물 → 규칙·시스템 → 자세히 → 나머지, 글자 수, 「늘 먼저 넣기」 | 있음 (\`inject.cjs\` 그대로) · 매크로 이름은 대역 |
+| 삽화용 \`{{세계외형}}\` | 대역 (\`{{world_looks}}\` + 인터셉터) |
+| NPC \`<npc_profile>\` 블록 읽기 | 있음 (\`profile.cjs\` 그대로) |
+| 기억 서재 연동 계약 v2 (\`roomEntities\`·\`lookup\`·\`suggest\`·\`names\`·\`roomRelations\`·\`entity\`, \`GET /status\`의 contract·features) | 대역 (rpcPool 끝점, \`docs/memory-library-interop.md\`) |
+| 기억 서재 안 「세계관」 칸(임베디드 화면) | 이 확장은 원작 화면을 단독으로만 띄움(원작의 EMBEDDED 모드 코드는 들어 있으나 쓰지 않음). 칸은 기억 서재 쪽이 자기 사본 화면으로 보여 주며 서버 통신만 이 확장으로 연결(\`docs/memory-library-interop.md\`) |
+| 화면·서버 판 불일치 알림 | 있음 (서버 판 \`0.8.3-beta\` = 화면 판, 이식판 접미사는 \`ext/info\`에만 노출) |
+| 로그인·접근 제한(Marinara) | 대역: Lumiverse 로그인(사용자 인증) · 요청마다 사용자 id를 받아 사용자별 저장소만 읽음 |
+`;
+    writeFileSync(`${ROOT}docs/marinara-world-archive-1504273-parity.md`, doc);
+    return { buttons: b.length, routes: r.length };
+}
+if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) console.log(JSON.stringify(generateParity()));

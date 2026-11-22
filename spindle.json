@@ -1,0 +1,14 @@
+{
+  "version": "0.8.3-beta-lv.1",
+  "name": "세계관 설정집 (Lumiverse)",
+  "identifier": "anon_world_lv",
+  "author": "mallang0723 (비공식 Lumiverse 이식, 개인용 비공개); 원작 세계관 설정집 / marinara-world-archive: tlsiddl",
+  "github": "https://github.com/tlsiddl/marinara-world-archive",
+  "homepage": "https://github.com/tlsiddl/marinara-world-archive",
+  "description": "비공식 Lumiverse 이식판 (개인용 비공개). 원작 tlsiddl의 「세계관 설정집」: 롤플레이를 읽어 인물·장소·집단·규칙·일정을 정리해 프롬프트의 {{world}} 자리에 넣습니다.",
+  "minimum_lumiverse_version": "1.2.5",
+  "interceptorTimeoutMs": 10000,
+  "permissions": ["generation", "chats", "chat_mutation", "characters", "interceptor"],
+  "entry_backend": "dist/backend.js",
+  "entry_frontend": "dist/frontend.js"
+}

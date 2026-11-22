@@ -1,0 +1,37 @@
+# 세계관 설정집 (Lumiverse) — `anon_world_lv`
+
+> **비공식 Lumiverse 이식판 · 원작 tlsiddl · 개인용 비공개**
+> - 원작: 세계관 설정집 / marinara-world-archive — 작성자 [tlsiddl](https://github.com/tlsiddl) — https://github.com/tlsiddl/marinara-world-archive (커밋 `1504273`, 판 0.8.3-beta)
+> - 원작에 라이선스 표기가 없어 **공개·재배포하지 않는 개인용 이식**입니다. 원작에 대한 소유권을 주장하지 않으며, 원작자 · Lumiverse · Marinara와 관계가 없습니다. 이 저장소에는 라이선스 파일을 두지 않습니다.
+> - 판: `0.8.3-beta-lv.1`
+
+롤플레이 대화를 읽어 **인물 · 장소 · 집단 · 규칙 · 시스템 · 일정**을 근거 문장과 함께 정리하고, 프롬프트의 `{{world}}` 자리에 넣어 주는 확장입니다. 화면 · 서버 모듈은 원작을 **바이트 그대로** 가져와(`vendor/upstream/`) 쓰고, Lumiverse와 다른 부분만 `src/adapter/`가 메웁니다. 무엇이 없고 무엇이 대역인지는 [docs/marinara-world-archive-1504273-parity.md](docs/marinara-world-archive-1504273-parity.md) 맨 위에 있습니다.
+
+## 쓰는 법
+
+1. 확장을 설치하고 켠 뒤 권한(`generation` · `chats` · `chat_mutation` · `characters` · `interceptor`)을 허용합니다.
+2. 화면 오른쪽 아래의 **WORLD ARCHIVE 티켓 버튼**(또는 Ctrl+K 「세계관 설정집 열기」)으로 화면을 엽니다. 이후 쓰는 법은 원작과 같습니다: 새 세계관 만들기 → 채팅에 연결 → 세계관 정보에서 자동 반영과 연결(모델) 고르기 → 「지난 대화도 읽기」.
+3. **프리셋에 `{{world}}`를 넣습니다**(Lumiverse 매크로 이름은 영문 · 숫자 · `_` · `-`만 되어 원작의 `{{세계}}`는 그대로 매크로가 될 수 없습니다). 원작의 글자 `{{세계}}` · `{{세계외형}}`을 프리셋에 이미 써 두었다면 인터셉터가 같은 내용으로 채웁니다. 삽화용은 `{{world_looks}}`. 이걸 빠뜨리면 설정이 정리돼도 답변에 들어가지 않습니다.
+4. 데이터는 사용자별 확장 저장소(`world-archive/…`)에 원작과 같은 파일 모양으로 저장되고, 화면의 백업 내려받기 · 복원이 그대로 있습니다.
+
+## 설치 (비공개)
+
+이 저장소는 로컬에만 있고 GitHub에 올리지 않았습니다. 설치 화면은 `https://` 주소만 받으므로, 비공개 저장소를 만든 뒤 그 주소로 설치합니다. 설치 파일(`dist/backend.js` · `dist/frontend.js`)은 저장소에 들어 있어 빌드 없이 설치됩니다.
+
+## 기억 서재와 함께 쓰기
+
+기억 서재(`anon_memory_lv`)가 이 확장을 찾는 길은 [docs/memory-library-interop.md](docs/memory-library-interop.md)에 있습니다. 이 확장 쪽은 준비되어 있고, 기억 서재 쪽에는 그 문서의 변경이 필요합니다. 그 변경 전까지 기억 서재의 「세계관」 칸은 숨겨져 있고(원작이 설정집 없을 때와 같음) 둘은 서로 영향 없이 함께 켜질 수 있습니다.
+
+## 만드는 사람을 위해
+
+```sh
+npm test               # 원본 검사(verify:original) + 이식 시험 + 원작 시험 292개(vendor 안, 원본 그대로)
+npm run build          # dist/backend.js · dist/frontend.js (Bun)
+npm run verify:original
+PLAYWRIGHT_MODULE=… CHROMIUM_BIN=… npm run qa:browser
+```
+
+- `vendor/upstream/` — 원작 커밋 `1504273`의 모든 파일, 바이트 그대로. `vendor/PINS.json`이 파일마다 sha256을 핀으로 가지고, `verify:original`이 원작 저장소 사본(있으면)과도 비교합니다. 이 폴더는 고치지 않습니다.
+- `scripts/generate-lib.mjs` · `generate-screen.mjs` — 원작을 감싸는 생성물(`src/generated/`). 원본 글자는 그대로, 세어 둔 이름 바꾸기 둘(`process.`, `globalThis`)뿐.
+- `src/adapter/` — 호스트 차이: 저장소(vfs), 대화 읽기·모델 호출(engine), 사용자별 인스턴스(instance), 확장끼리 통로(interop), 화면 통로(link).
+- 시험 · 검수 기록: `docs/`.

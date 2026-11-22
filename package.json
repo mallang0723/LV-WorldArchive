@@ -1,0 +1,15 @@
+{
+  "name": "world-archive-lv",
+  "version": "0.8.3-beta-lv.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pretest": "node scripts/generate-lib.mjs && node scripts/generate-screen.mjs",
+    "test": "node scripts/verify-original.mjs && node --test tests/*.test.js && node --test vendor/upstream/tests/*.test.cjs",
+    "test:adapter": "node --test tests/*.test.js",
+    "test:upstream": "node --test vendor/upstream/tests/*.test.cjs",
+    "build": "node scripts/build.mjs",
+    "verify:original": "node scripts/verify-original.mjs",
+    "qa:browser": "node scripts/browser-qa.mjs"
+  }
+}
