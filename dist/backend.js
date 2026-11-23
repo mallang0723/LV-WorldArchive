@@ -9098,7 +9098,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.3-beta";
-var VERSION = `${UPSTREAM_VERSION}-lv.1`;
+var VERSION = `${UPSTREAM_VERSION}-lv.2`;
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9230,6 +9230,16 @@ var MEMORY_ENDPOINT = "world-room";
 var ALLOWED = [MEMORY_ID];
 var REQUIRES = ["chats", "chat_mutation"];
 var OPS = new Set(["roomEntities", "lookup", "suggest", "names", "roomRelations", "entity", "status", "http"]);
+function roomIdOf(path) {
+  const m = /(?:^|\/)rooms\/([^/?#]+)/.exec(String(path || ""));
+  if (!m)
+    return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return m[1];
+  }
+}
 var isObject2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 function createApiEndpoint({ api, forUser, rawChat, log = () => {}, allowed = ALLOWED }) {
   const pool = api?.rpcPool;
@@ -9247,6 +9257,11 @@ function createApiEndpoint({ api, forUser, rawChat, log = () => {}, allowed = AL
         if (typeof req.chatId !== "string" || !req.chatId)
           throw Object.assign(new Error("bad chatId"), { status: 400 });
         await rawChat(req.userId, req.chatId);
+      }
+      if (req.op === "http") {
+        const room = roomIdOf(req.http?.path);
+        if (room != null)
+          await rawChat(req.userId, room);
       }
       const inst = forUser(req.userId);
       await inst.ready();
@@ -9378,6 +9393,9 @@ function start(api, options = {}) {
   }
   const router = createRouter();
   router.fallback("world-archive/", async ({ userId, method, path, query, body }) => {
+    const room = roomIdOf(path);
+    if (room != null)
+      await rawChat(userId, room);
     const inst = forUser(userId);
     await inst.ready();
     return inst.handle({ method, path: Object.keys(query || {}).length ? `${path}?${new URLSearchParams(query)}` : path, body: body ?? {} });
@@ -9391,17 +9409,19 @@ function start(api, options = {}) {
   const endpoint = createApiEndpoint({ api, forUser, rawChat, log });
   endpoint.publish();
   disposers.push(() => endpoint.dispose());
-  function ownerOf(chatId) {
+  async function ownerOf(chatId) {
     for (const inst of users.values()) {
       try {
-        if (inst.svc.roomEntities(chatId)?.worldId)
+        if (inst.svc.roomEntities(chatId)?.worldId) {
+          await rawChat(inst.userId, chatId);
           return inst;
+        }
       } catch {}
     }
     return null;
   }
   async function renderFor(userId, chatId, opts) {
-    const inst = userId ? forUser(userId) : ownerOf(chatId);
+    const inst = userId ? forUser(userId) : await ownerOf(chatId);
     if (!inst)
       return opts?.looks ? "{{\uC138\uACC4\uC678\uD615}}" : "{{\uC138\uACC4}}";
     return sanitize(await inst.renderWorld(chatId, opts));

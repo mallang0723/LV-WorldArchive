@@ -5,7 +5,7 @@ import { start } from '../src/backend.js';
 
 export async function createQaEnv() {
     const outbox = [];
-    const f = fake({ lean: true, onSend: (m, user) => outbox.push({ m, user }) });
+    const f = fake({ lean: true, owner: 'qa-user', onSend: (m, user) => outbox.push({ m, user }) });
     f.addMessages('chat-a', [
         { role: 'user', name: '서아', content: '서아가 달빛 빵집에 들어섰다. "하루 씨, 오늘도 열었네요."' },
         { role: 'assistant', name: '하루', content: '하루가 앞치마를 털며 웃었다. "어서 와. 달빛호수 축제 준비로 바쁘지?"' },

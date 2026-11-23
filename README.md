@@ -3,7 +3,7 @@
 > **비공식 Lumiverse 이식판 · 원작 tlsiddl · 개인용 비공개**
 > - 원작: 세계관 설정집 / marinara-world-archive — 작성자 [tlsiddl](https://github.com/tlsiddl) — https://github.com/tlsiddl/marinara-world-archive (커밋 `1504273`, 판 0.8.3-beta)
 > - 원작에 라이선스 표기가 없어 **공개·재배포하지 않는 개인용 이식**입니다. 원작에 대한 소유권을 주장하지 않으며, 원작자 · Lumiverse · Marinara와 관계가 없습니다. 이 저장소에는 라이선스 파일을 두지 않습니다.
-> - 판: `0.8.3-beta-lv.1`
+> - 판: `0.8.3-beta-lv.2`
 
 롤플레이 대화를 읽어 **인물 · 장소 · 집단 · 규칙 · 시스템 · 일정**을 근거 문장과 함께 정리하고, 프롬프트의 `{{world}}` 자리에 넣어 주는 확장입니다. 화면 · 서버 모듈은 원작을 **바이트 그대로** 가져와(`vendor/upstream/`) 쓰고, Lumiverse와 다른 부분만 `src/adapter/`가 메웁니다. 무엇이 없고 무엇이 대역인지는 [docs/marinara-world-archive-1504273-parity.md](docs/marinara-world-archive-1504273-parity.md) 맨 위에 있습니다.
 
@@ -16,7 +16,13 @@
 
 ## 설치 (비공개)
 
-이 저장소는 로컬에만 있고 GitHub에 올리지 않았습니다. 설치 화면은 `https://` 주소만 받으므로, 비공개 저장소를 만든 뒤 그 주소로 설치합니다. 설치 파일(`dist/backend.js` · `dist/frontend.js`)은 저장소에 들어 있어 빌드 없이 설치됩니다.
+원격 비공개 저장소 `mallang0723/LV-WorldArchive`(main · staging)에 올라 있습니다. 설치 파일(`dist/backend.js` · `dist/frontend.js`)은 저장소에 들어 있어 빌드 없이 설치됩니다.
+
+Lumiverse의 설치 API는 `https://` 주소만 받고, 이 저장소는 비공개라 인증이 필요하므로 주소로는 설치되지 않습니다. 대신 이렇게 합니다.
+
+1. 저장소를 clone합니다(`git clone https://github.com/mallang0723/LV-WorldArchive.git`, 인증된 계정으로).
+2. 이 폴더를 Lumiverse의 확장 폴더에 복사합니다(`spindle.json`이 들어 있는 폴더째).
+3. 소유자(관리자) 계정으로 `POST /api/v1/spindle/import-local`(본문 없음)을 불러 가져옵니다. 이후 켜고 권한을 허용하는 것은 위 「쓰는 법」 1번과 같습니다.
 
 ## 기억 서재와 함께 쓰기
 

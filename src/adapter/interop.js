@@ -24,6 +24,12 @@ export const MEMORY_ENDPOINT = 'world-room';
 export const ALLOWED = [MEMORY_ID];
 export const REQUIRES = ['chats', 'chat_mutation'];
 const OPS = new Set(['roomEntities', 'lookup', 'suggest', 'names', 'roomRelations', 'entity', 'status', 'http']);
+/** The chat id of a `rooms/:id` path of the original's HTTP surface (null when the path names no room). */
+export function roomIdOf(path) {
+    const m = /(?:^|\/)rooms\/([^/?#]+)/.exec(String(path || ''));
+    if (!m) return null;
+    try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+}
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export function createApiEndpoint({ api, forUser, rawChat, log = () => {}, allowed = ALLOWED }) {
@@ -37,6 +43,7 @@ export function createApiEndpoint({ api, forUser, rawChat, log = () => {}, allow
         const base = { v: 1, nonce: req.nonce };
         try {
             if (req.chatId != null) { if (typeof req.chatId !== 'string' || !req.chatId) throw Object.assign(new Error('bad chatId'), { status: 400 }); await rawChat(req.userId, req.chatId); }
+            if (req.op === 'http') { const room = roomIdOf(req.http?.path); if (room != null) await rawChat(req.userId, room); }
             const inst = forUser(req.userId);
             await inst.ready();
             if (req.op === 'http') {

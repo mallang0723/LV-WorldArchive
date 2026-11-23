@@ -138,3 +138,26 @@ test('dist/backend.js passes the host\'s static scan (regexes copied from Lumive
     const { SCAN } = await import('../scripts/scan-patterns.mjs');
     for (const re of SCAN) assert.ok(!re.test(src), `dist/backend.js matches ${re}`);
 });
+
+// Lumiverse's macro context has no user id; the host's chat ownership is what keeps one user's world out of another's chat (SYHO-247 condition 1).
+test('another user cannot link a chat that is not theirs; the userless {{world}} macro only serves the chat\'s owner', async () => {
+    const { f, rpc, stop } = await boot();
+    f.addMessages('chat-a', [{ role: 'user', content: '하루가 빵집에 있어' }, { role: 'assistant', content: '하루는 빵집 문을 열었다.' }]);
+    await world(rpc, f);                                              // u1 links chat-a, which is u1's
+    const intruder = data(await rpc('POST', 'world-archive/worlds', { name: '침입자 세계' }, 'u2'));
+    for (const [m, p, b] of [['PUT', 'world-archive/rooms/chat-a', { worldId: intruder.worldId }], ['GET', 'world-archive/rooms/chat-a/preview'], ['GET', 'world-archive/rooms/chat-a/entities'], ['POST', 'world-archive/rooms/chat-a/auto', { all: true }]]) {
+        const r = await rpc(m, p, b, 'u2');
+        assert.equal(r.ok, false, `${m} ${p} must be refused`); assert.equal(r.status, 404);
+    }
+    // the host has no user on the macro context: the answer is u1's world for u1's chat, never u2's
+    f.chats.set('chat-u2', { id: 'chat-u2', name: 'u2방', owner: 'u2', metadata: {} });
+    f.addMessages('chat-u2', [{ role: 'user', content: '안녕' }]);
+    data(await rpc('PUT', 'world-archive/rooms/chat-u2', { worldId: intruder.worldId }, 'u2'));   // u2 links their own: allowed
+    const text = await f.macros.get('world').handler({ chatId: 'chat-a' });                      // no userId
+    assert.match(text, /하루/); assert.ok(!text.includes('침입자'));
+    assert.match(await f.macros.get('world').handler({ chatId: 'chat-u2' }), /침입자/);
+    // a link planted before the check (u2's storage names a chat that is not u2's) is not served either
+    f.chats.get('chat-u2').owner = 'u1';
+    assert.equal(await f.macros.get('world').handler({ chatId: 'chat-u2' }), '{{세계}}');
+    await stop();
+});

@@ -83,7 +83,8 @@ export function fake(opts = {}) {
         commands: { register(list) { commands.list = clone(list); if (list.length > 20) throw new Error('Max 20 commands'); }, unregister() { commands.list = []; }, onInvoked(fn) { commands.onInvoked = fn; return () => { commands.onInvoked = null; }; } },
         chats: {
             list: async o => { need('chats', o?.userId); return page([...chats.values()], o); },
-            get: async (id, user) => { need('chats', user); return chats.has(id) ? clone(chats.get(id)) : null; },
+            // like the host (getChat(user, chat)): a chat of another user is not found; a chat without `owner` belongs to opts.owner (default u1)
+            get: async (id, user) => { need('chats', user); const c = chats.get(id); return c && (c.owner ?? (opts.owner ?? 'u1')) === user ? clone(c) : null; },
             getActive: async user => { need('chats', user); return clone(chats.get('chat-a')); },
             getMemories: async (id, o) => { need('chats', o?.userId); return { chunks: [{ content: '예전에 빵집에서 있었던 일', score: 0.9 }], formatted: '', count: 1, enabled: true }; },
         },

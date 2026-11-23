@@ -5,7 +5,7 @@
 // for the memory library.
 import { createRouter } from './common/router.js';
 import { createUserInstance } from './adapter/instance.js';
-import { createApiEndpoint, createMemoryLink } from './adapter/interop.js';
+import { createApiEndpoint, createMemoryLink, roomIdOf } from './adapter/interop.js';
 import { wrapHostError } from './adapter/engine.js';
 import { VERSION, IDENTIFIER } from './version.js';
 
@@ -49,6 +49,9 @@ export function start(api, options = {}) {
     // The screen's own requests: /api/world-archive/* go to the user's instance (the original's routes), /api/chats/:id is the one
     // Marinara route the screen reads (the room's name).
     router.fallback('world-archive/', async ({ userId, method, path, query, body }) => {
+        // Every /rooms/:id path names a chat: the user must own it (the original trusts the id; on Lumiverse a room is a host chat).
+        const room = roomIdOf(path);
+        if (room != null) await rawChat(userId, room);
         const inst = forUser(userId);
         await inst.ready();
         return inst.handle({ method, path: Object.keys(query || {}).length ? `${path}?${new URLSearchParams(query)}` : path, body: body ?? {} });
@@ -60,13 +63,16 @@ export function start(api, options = {}) {
     endpoint.publish();
     disposers.push(() => endpoint.dispose());
 
-    /** The user whose instance has this room linked to a world (a macro context may come without a user id on an older host). */
-    function ownerOf(chatId) {
-        for (const inst of users.values()) { try { if (inst.svc.roomEntities(chatId)?.worldId) return inst; } catch { /* instance not ready */ } }
+    /** The user whose instance has this room linked to a world and who owns the chat (a macro context comes without a user id on this host:
+     *  a link alone proves nothing, so the host's own ownership check decides; the first match wins). */
+    async function ownerOf(chatId) {
+        for (const inst of users.values()) {
+            try { if (inst.svc.roomEntities(chatId)?.worldId) { await rawChat(inst.userId, chatId); return inst; } } catch { /* instance not ready, or the chat is not this user's */ }
+        }
         return null;
     }
     async function renderFor(userId, chatId, opts) {
-        const inst = userId ? forUser(userId) : ownerOf(chatId);
+        const inst = userId ? forUser(userId) : await ownerOf(chatId);
         // No user on the macro context (older host) and no loaded instance knows the room: leave the original's own spelling,
         // the interceptor (which always has the user) fills it.
         if (!inst) return opts?.looks ? '{{세계외형}}' : '{{세계}}';

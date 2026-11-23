@@ -61,6 +61,11 @@ test('the channel checks the user and the chat: a chat of another user is refuse
     ask(f, { v: 1, nonce: 'x', userId: U, chatId: 'chat-missing', op: 'roomEntities' });
     const r = await call(f);
     assert.equal(r.ok, false); assert.equal(r.status, 404);
+    // a chat that exists but is another user's (the fake's chats.get follows the host: it takes the user)
+    ask(f, { v: 1, nonce: 'x', userId: 'u2', chatId: 'chat-a', op: 'roomEntities' });
+    assert.equal((await call(f)).status, 404);
+    ask(f, { v: 1, nonce: 'x', userId: 'u2', op: 'http', http: { method: 'PUT', path: '/api/world-archive/rooms/chat-a', body: { worldId: 'w' } } });
+    assert.equal((await call(f)).status, 404);
     ask(f, { v: 1, nonce: 'x', userId: U, op: 'nope' });
     await assert.rejects(call(f), /bad request/);
     ask(f, { v: 1, nonce: 'y', userId: U, op: 'http', http: { method: 'GET', path: '/api/chats/chat-a' } });
