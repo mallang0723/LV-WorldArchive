@@ -111,3 +111,20 @@ test('everything survives a restart: a second backend on the same storage reads 
     assert.equal(data(await b.rpc('GET', 'world-archive/rooms/chat-a')).worldId, w.worldId);
     await b.stop();
 });
+
+// R1 (SYHO-252): the host's assertRequesterCanReadEndpoint — no `requires` means any extension may read; otherwise requester AND owner both hold every permission.
+const hostCanRead = (policy, requesterPerms, ownerPerms) => !(policy?.requires || []).length || policy.requires.every(p => requesterPerms.includes(p) && ownerPerms.includes(p));
+
+test('request channel mem-req: an extension without chats/chat_mutation cannot read it; the memory library (with both) still can', async () => {
+    const f = fake({ lean: true });
+    const { rpc, stop } = await boot(f);
+    await seed(rpc);
+    f.addMessages('chat-a', [{ role: 'user', content: '안녕' }, { role: 'assistant', content: '하루가 인사했다.' }]);
+    assert.ok(data(await rpc('GET', 'world-archive/rooms/chat-a/preview')));
+    const policy = f.rpcPool.policies.get('mem-req');
+    assert.ok(policy, 'the request channel was published');
+    assert.equal(hostCanRead(policy, [], ['chats', 'chat_mutation']), false, 'a bystander without permissions');
+    assert.equal(hostCanRead(policy, ['chats'], ['chats', 'chat_mutation']), false, 'a bystander with one permission');
+    assert.equal(hostCanRead(policy, ['chats', 'chat_mutation'], ['chats', 'chat_mutation']), true, 'the memory library keeps working');
+    await stop();
+});

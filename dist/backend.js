@@ -9098,7 +9098,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.3-beta";
-var VERSION = `${UPSTREAM_VERSION}-lv.3`;
+var VERSION = `${UPSTREAM_VERSION}-lv.4`;
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9320,7 +9320,7 @@ function createMemoryLink({ api, log = () => {}, uid = () => `${Date.now().toStr
   let tail = Promise.resolve();
   async function ask(userId, chatId) {
     const nonce = uid();
-    pool.sync(MEMORY_REQUEST_CHANNEL, { v: 1, nonce, userId, chatId }, { requires: [] });
+    pool.sync(MEMORY_REQUEST_CHANNEL, { v: 1, nonce, userId, chatId }, { requires: [...REQUIRES] });
     const r = await pool.read(`${MEMORY_ID}.${MEMORY_ENDPOINT}`);
     if (!isObject2(r) || r.v !== 1 || r.nonce !== nonce || r.userId !== userId || r.chatId !== chatId)
       throw new Error("mismatched answer");

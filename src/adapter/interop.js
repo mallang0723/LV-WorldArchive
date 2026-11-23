@@ -1,6 +1,6 @@
 // Extension <-> extension channel (Lumiverse's rpcPool: read(endpoint) has no arguments and no user, so a request is a two-step
 // handshake, the same one the memory library's reference.js uses): the requester publishes `<its id>.<channel>` = { v, nonce, userId,
-// chatId, ... } (sync, policy { requires: [] }: ids only) and then reads the other extension's endpoint; the handler reads that request
+// chatId, ... } (sync, policy { requires: [...REQUIRES] }: ids only) and then reads the other extension's endpoint; the handler reads that request
 // channel of the *requesting extension*, checks it and answers with the nonce echoed. Requesters must serialise their calls.
 //
 // 1) world archive -> others  (`anon_world_lv.api`): the original's `__marinaraWorldArchive.api` (version 1, contract 2) and its
@@ -80,7 +80,7 @@ export function createMemoryLink({ api, log = () => {}, uid = () => `${Date.now(
     let tail = Promise.resolve();
     async function ask(userId, chatId) {
         const nonce = uid();
-        pool.sync(MEMORY_REQUEST_CHANNEL, { v: 1, nonce, userId, chatId }, { requires: [] });
+        pool.sync(MEMORY_REQUEST_CHANNEL, { v: 1, nonce, userId, chatId }, { requires: [...REQUIRES] });
         const r = await pool.read(`${MEMORY_ID}.${MEMORY_ENDPOINT}`);
         if (!isObject(r) || r.v !== 1 || r.nonce !== nonce || r.userId !== userId || r.chatId !== chatId) throw new Error('mismatched answer');
         return r;

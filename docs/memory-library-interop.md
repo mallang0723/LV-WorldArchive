@@ -5,7 +5,7 @@
 ## 왜 이런 모양인가
 
 - 원작의 기억 서재는 같은 서버 프로세스 안에서 `globalThis.__marinaraWorldArchive.api`(동기 함수 7개)를 부르고, 화면은 `/api/world-archive/*`를 직접 부릅니다. Lumiverse에서는 확장마다 **백엔드 워커가 따로**라 `globalThis`를 나눌 수 없습니다.
-- 확장끼리 값을 주고받는 길은 `rpcPool`뿐이고, `read(endpoint)`에는 **인자도 사용자도 없습니다.** 그래서 기억 서재 이식판의 `reference.js`와 같은 두 단계 악수를 씁니다: 요청하는 쪽이 `<자기 id>.<통로>`에 요청을 게시하고(`sync`, 정책 `requires: []`), 상대 끝점을 읽으면 상대가 그 통로를 읽어 답합니다. 요청에는 `nonce`를 담아 답이 그대로 돌아오는지 확인합니다. 요청하는 쪽은 호출을 **한 줄로 세워서** 해야 합니다(통로 값이 하나뿐).
+- 확장끼리 값을 주고받는 길은 `rpcPool`뿐이고, `read(endpoint)`에는 **인자도 사용자도 없습니다.** 그래서 기억 서재 이식판의 `reference.js`와 같은 두 단계 악수를 씁니다: 요청하는 쪽이 `<자기 id>.<통로>`에 요청을 게시하고(`sync`, 정책 `requires: ['chats', 'chat_mutation']`: 끝점과 같은 권한을 가진 확장만 읽음), 상대 끝점을 읽으면 상대가 그 통로를 읽어 답합니다. 요청에는 `nonce`를 담아 답이 그대로 돌아오는지 확인합니다. 요청하는 쪽은 호출을 **한 줄로 세워서** 해야 합니다(통로 값이 하나뿐).
 - 세계관 칸의 화면(`world-panel.orig.js`)은 기억 서재 **자기 사본**을 쓰고, 서버 통신만 이 확장으로 이어 줍니다(화면을 두 번 만들지 않음).
 
 ## 이 확장이 이미 내주는 것 (`src/adapter/interop.js`)
@@ -26,7 +26,7 @@ op: roomEntities | lookup(args:[name]) | suggest(args:[items, by]) | names | roo
    // 기억 서재 백엔드(한 사용자 인스턴스): 방별 캐시를 rpcPool로 채우고, 동기 api는 캐시만 읽음
    const cache = new Map();   // chatId -> { at, entities, relations, names }
    async function refreshWorld(userId, chatId) {           // 방을 열 때 · 정리 시작 전 · 60초 지나서
-     const ask = op => waCall({ v: 1, nonce: uid(), userId, chatId, op });   // pool.sync('wa-req', req, { requires: [] }); pool.read('anon_world_lv.api'); nonce 확인
+     const ask = op => waCall({ v: 1, nonce: uid(), userId, chatId, op });   // pool.sync('wa-req', req, { requires: ['chats', 'chat_mutation'] }); pool.read('anon_world_lv.api'); nonce 확인
      const e = await ask('roomEntities'); if (!e.ok) return cache.delete(chatId);
      const [r, n] = e.data.worldId ? [await ask('roomRelations'), await ask('names')] : [null, null];
      cache.set(chatId, { at: Date.now(), entities: e.data, relations: r?.data ?? { worldId: null, relations: [] }, names: n?.data ?? { names: [] } });
