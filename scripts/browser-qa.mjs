@@ -63,7 +63,7 @@ for (const [bname, type, exe] of browsers) {
         const people = await inRoot(r => r.querySelector('#panel').innerText);
         check(/하루/.test(people) && /서아/.test(people), `${tag}: its people are on the 인물 list`);
         check(!/판이 달라요/.test(text), `${tag}: no "version differs" banner (server 0.8.4-beta = screen 0.8.4-beta)`);
-        if (vp.width > 600) check(/0\.8\.3-beta/i.test(text) && !/lv\.1/.test(text), `${tag}: the screen shows the original version`);
+        if (vp.width > 600) check(/0\.8\.4-beta/i.test(text) && !/lv\.1/.test(text), `${tag}: the screen shows the original version`);
         await page.screenshot({ path: path.join(shotDir, `${bname}-${vp.name}-open.png`) });
         const over = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
         check(!over, `${tag}: no horizontal page scroll`);
