@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 test('verify:original — vendor/upstream is exactly the pinned upstream tree', () => {
     const r = verify();
     assert.deepEqual(r.bad, []);
-    assert.equal(r.files, 128);
-    assert.equal(r.commit, '1504273e09ff560bf46f69062bf0c6ebec0ef06f');
+    assert.equal(r.files, 129);
+    assert.equal(r.commit, '87a40676f4072ac480178c77c3915c267af124b4');
 });
 
 test('the generated screen carries the original text verbatim', () => {

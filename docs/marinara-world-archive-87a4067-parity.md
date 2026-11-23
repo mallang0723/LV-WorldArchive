@@ -1,7 +1,7 @@
-# 세계관 설정집 0.8.3-beta (원작 1504273) → Lumiverse 이식 동등성 표
+# 세계관 설정집 0.8.4-beta (원작 87a4067) → Lumiverse 이식 동등성 표
 
-원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 `1504273e09ff560bf46f69062bf0c6ebec0ef06f` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
-이식판: `0.8.3-beta-lv.4`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
+원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 `87a40676f4072ac480178c77c3915c267af124b4` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
+이식판: `0.8.4-beta-lv.1`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
 
 ## 맨 위: 없음 · 대역 · 앵커(생성) 변환
 
@@ -48,10 +48,10 @@
 - 사용자별 저장이라 같은 Lumiverse의 다른 사용자는 세계관을 공유하지 않음(원작은 서버 하나에 데이터 하나).
 
 ## 원작이 그대로 도는 것 (생성 화면·서버 모듈에 원문 포함)
-- 화면 `extension/extension.js` 2319줄 전체, 서버 모듈 `lib/*.cjs` 전체. 아래 표의 모든 행은 **있음**(원작 코드가 그대로 실행됨).
+- 화면 `extension/extension.js` 2380줄 전체, 서버 모듈 `lib/*.cjs` 전체. 아래 표의 모든 행은 **있음**(원작 코드가 그대로 실행됨).
 - 원작 시험 `tests/*.test.cjs` 292개는 vendor 안에서 **원본 그대로** 돌려 통과(`npm run test:upstream`). 설치기 시험(`install*.test.cjs` 4개)과 preload 시험(`runtime.test.cjs`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
 
-## 버튼·화면 동작 (96개, 원작 `extension.js`의 `data-act` · 폼 동작 처리기)
+## 버튼·화면 동작 (97개, 원작 `extension.js`의 `data-act` · 폼 동작 처리기)
 | id | 원작 표시(첫 글자) | 이식판 |
 |---|---|---|
 | `add-extra` | 칸 추가 | 있음 |
@@ -89,7 +89,7 @@
 | `extra` | (입력칸 · 폼 동작) | 있음 |
 | `field` | (입력칸 · 폼 동작) | 있음 |
 | `glossary-name` | 적용 | 있음 |
-| `go` | 켜기 | 있음 |
+| `go` | 취소 | 있음 |
 | `group-make` | (아이콘·변수 글자) | 있음 |
 | `hair-fill` | 머리색 · 눈색 채우기 | 있음 |
 | `hide` | (입력칸 · 폼 동작) | 있음 |
@@ -108,6 +108,7 @@
 | `past-prompt` | (아이콘·변수 글자) | 있음 |
 | `pending` | 적용 | 있음 |
 | `pending-drop` | 무시 | 있음 |
+| `pick-model` | (아이콘·변수 글자) | 있음 |
 | `pin` | (아이콘·변수 글자) | 있음 |
 | `read-now` | 지금 읽기 | 있음 |
 | `read-restart` | 다시 읽기 | 있음 |
@@ -222,6 +223,7 @@
 |---|---|
 | 세계관 만들기 · 방에 연결 · 연결 끊기 · 「이 방」 읽기 | 있음 |
 | 세계관 정보: 이름·설명·글자 수(추천 단추)·넣는 방식(장면/전부)·자동 반영·연결(모델) 고르기·정리 언어·이름 표기 | 있음 (연결 목록은 Lumiverse 연결 프로필) |
+| 정리 모델 고르기 찾기 쉽게 (0.8.4): 새 세계관 만들기 창에서 고르고, 안 골랐으면 맨 위에 안내 띠(「고르기」·「켜기」 단추 `pick-model`) | 있음 (원작 화면 그대로, 연결 목록은 Lumiverse 연결 프로필) |
 | 지난 대화도 읽기 · 지금 읽기 · 다시 읽기 · 6메시지마다 자동 읽기 | 있음 (대화는 쪽으로 읽음, 대역 표) |
 | 인물 · 장소 · 집단 · 규칙 · 시스템 · 일정 · 역사 · 기타 목록·카드·고치기·칸 추가 · 직접 쓴 칸 보호(sources=manual) | 있음 |
 | 같은 것일 수 있음 · 서로 다른 말을 해요 · 정리 후보(잡다한 설정 정리) · 합치기 · 지우기(휴지통) | 있음 |
@@ -234,5 +236,5 @@
 | NPC `<npc_profile>` 블록 읽기 | 있음 (`profile.cjs` 그대로) |
 | 기억 서재 연동 계약 v2 (`roomEntities`·`lookup`·`suggest`·`names`·`roomRelations`·`entity`, `GET /status`의 contract·features) | 대역 (rpcPool 끝점, `docs/memory-library-interop.md`) |
 | 기억 서재 안 「세계관」 칸(임베디드 화면) | 이 확장은 원작 화면을 단독으로만 띄움(원작의 EMBEDDED 모드 코드는 들어 있으나 쓰지 않음). 칸은 기억 서재 쪽이 자기 사본 화면으로 보여 주며 서버 통신만 이 확장으로 연결(`docs/memory-library-interop.md`) |
-| 화면·서버 판 불일치 알림 | 있음 (서버 판 `0.8.3-beta` = 화면 판, 이식판 접미사는 `ext/info`에만 노출) |
+| 화면·서버 판 불일치 알림 | 있음 (서버 판 `0.8.4-beta` = 화면 판, 이식판 접미사는 `ext/info`에만 노출) |
 | 로그인·접근 제한(Marinara) | 대역: Lumiverse 로그인(사용자 인증) · 요청마다 사용자 id를 받아 사용자별 저장소만 읽음 |

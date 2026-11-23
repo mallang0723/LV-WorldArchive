@@ -25,7 +25,7 @@ async function world(rpc, f, chat = 'chat-a') {
 test('status: the screen compares the server version with its own (the upstream one, no -lv suffix)', async () => {
     const { rpc, stop } = await boot();
     const s = data(await rpc('GET', 'world-archive/status'));
-    assert.equal(s.version, '0.8.3-beta');
+    assert.equal(s.version, '0.8.4-beta');
     assert.equal(s.contract, 2);
     await stop();
 });
