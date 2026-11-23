@@ -9098,7 +9098,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.3-beta";
-var VERSION = `${UPSTREAM_VERSION}-lv.2`;
+var VERSION = `${UPSTREAM_VERSION}-lv.3`;
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9231,14 +9231,16 @@ var ALLOWED = [MEMORY_ID];
 var REQUIRES = ["chats", "chat_mutation"];
 var OPS = new Set(["roomEntities", "lookup", "suggest", "names", "roomRelations", "entity", "status", "http"]);
 function roomIdOf(path) {
-  const m = /(?:^|\/)rooms\/([^/?#]+)/.exec(String(path || ""));
-  if (!m)
-    return null;
-  try {
-    return decodeURIComponent(m[1]);
-  } catch {
-    return m[1];
-  }
+  const segs = normalizePath(path).path.split("/").filter(Boolean);
+  const dec = (s) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      throw Object.assign(new Error("\uCC44\uD305\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4."), { status: 404 });
+    }
+  };
+  const i = segs.findIndex((s) => dec(s) === "rooms");
+  return i < 0 || i + 1 >= segs.length ? null : dec(segs[i + 1]);
 }
 var isObject2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 function createApiEndpoint({ api, forUser, rawChat, log = () => {}, allowed = ALLOWED }) {

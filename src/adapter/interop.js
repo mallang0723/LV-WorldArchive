@@ -15,6 +15,7 @@
 //    { v:1, nonce, userId, chatId, enabled, storyDate, memoryLanguage }. The memory library does not offer it yet: the read fails and
 //    the original's own fallback (no memory module) applies.
 import { IDENTIFIER } from '../version.js';
+import { normalizePath } from '../common/router.js';
 
 export const API_ENDPOINT = 'api';
 export const REQUEST_CHANNEL = 'wa-req';
@@ -24,11 +25,14 @@ export const MEMORY_ENDPOINT = 'world-room';
 export const ALLOWED = [MEMORY_ID];
 export const REQUIRES = ['chats', 'chat_mutation'];
 const OPS = new Set(['roomEntities', 'lookup', 'suggest', 'names', 'roomRelations', 'entity', 'status', 'http']);
-/** The chat id of a `rooms/:id` path of the original's HTTP surface (null when the path names no room). */
+/** The chat id of a `rooms/:id` path of the original's HTTP surface (null when the path names no room). The path is read the way the
+ *  router reads it (normalizePath, empty parts dropped, each part decoded), so `rooms//id`, `rooms/id/` and `rooms/%69d` name the same room
+ *  here and there. A part that cannot be decoded names no chat: refused. */
 export function roomIdOf(path) {
-    const m = /(?:^|\/)rooms\/([^/?#]+)/.exec(String(path || ''));
-    if (!m) return null;
-    try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+    const segs = normalizePath(path).path.split('/').filter(Boolean);
+    const dec = s => { try { return decodeURIComponent(s); } catch { throw Object.assign(new Error('채팅을 찾지 못했습니다.'), { status: 404 }); } };
+    const i = segs.findIndex(s => dec(s) === 'rooms');
+    return i < 0 || i + 1 >= segs.length ? null : dec(segs[i + 1]);
 }
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 

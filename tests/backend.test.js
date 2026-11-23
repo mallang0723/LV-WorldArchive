@@ -149,6 +149,13 @@ test('another user cannot link a chat that is not theirs; the userless {{world}}
         const r = await rpc(m, p, b, 'u2');
         assert.equal(r.ok, false, `${m} ${p} must be refused`); assert.equal(r.status, 404);
     }
+    // the same refusal whatever the spelling: the check and the router read one normalised path (SYHO-250 condition 1)
+    for (const p of ['world-archive/rooms//chat-a', 'world-archive/rooms///chat-a', '/world-archive/rooms/chat-a/', 'world-archive//rooms//chat-a/preview', 'api/world-archive/rooms//chat-a/entities', '/api/world-archive//rooms/chat-a', 'world-archive/rooms/chat%2Da', 'world-archive/rooms//chat%2Da/names', 'world-archive/rooms/chat-a?x=1', 'world-archive/rooms//chat-a?x=1', 'world-archive/%72ooms//chat-a', 'world-archive/rooms/chat-a#/preview']) {
+        for (const m of ['GET', 'PUT']) {
+            const r = await rpc(m, p, m === 'PUT' ? { worldId: intruder.worldId } : undefined, 'u2');
+            assert.equal(r.ok, false, `${m} ${p} must be refused`); assert.equal(r.status, 404, `${m} ${p}`);
+        }
+    }
     // the host has no user on the macro context: the answer is u1's world for u1's chat, never u2's
     f.chats.set('chat-u2', { id: 'chat-u2', name: 'u2방', owner: 'u2', metadata: {} });
     f.addMessages('chat-u2', [{ role: 'user', content: '안녕' }]);

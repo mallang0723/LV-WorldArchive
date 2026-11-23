@@ -66,6 +66,11 @@ test('the channel checks the user and the chat: a chat of another user is refuse
     assert.equal((await call(f)).status, 404);
     ask(f, { v: 1, nonce: 'x', userId: 'u2', op: 'http', http: { method: 'PUT', path: '/api/world-archive/rooms/chat-a', body: { worldId: 'w' } } });
     assert.equal((await call(f)).status, 404);
+    for (const path of ['/api/world-archive/rooms//chat-a', 'world-archive/rooms///chat-a/preview', '/api/world-archive/rooms/chat-a/', '/api/world-archive//rooms//chat-a', '/api/world-archive/rooms//chat%2Da', '/api/world-archive/rooms//chat-a?x=1']) {
+        ask(f, { v: 1, nonce: 'x', userId: 'u2', op: 'http', http: { method: 'PUT', path, body: { worldId: 'w' } } });
+        const bad = await call(f).catch(e => e);
+        assert.equal(bad.status, 404, path);
+    }
     ask(f, { v: 1, nonce: 'x', userId: U, op: 'nope' });
     await assert.rejects(call(f), /bad request/);
     ask(f, { v: 1, nonce: 'y', userId: U, op: 'http', http: { method: 'GET', path: '/api/chats/chat-a' } });
