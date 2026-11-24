@@ -1,6 +1,8 @@
 // 세계관 설정집 (Lumiverse) — frontend entry: the original screen (byte-identical, see scripts/generate-screen.mjs) started with a
 // `fetch` that speaks to the backend over the extension channel and a `localStorage` that answers the open chat from Lumiverse.
 import { createLink, createFetch } from './adapter/link.js';
+import { pageView } from './adapter/page.js';
+import { addEntries } from './adapter/entries.js';
 import { runScreen } from './generated/screen.generated.js';
 
 export const ACTIVE_CHAT_KEY = 'marinara-active-chat-id';   // where the original reads "the chat the person is looking at"
@@ -21,12 +23,17 @@ export function setup(ctx, opts = {}) {
         setItem: (k, v) => { if (k !== ACTIVE_CHAT_KEY) { try { real?.setItem(k, v); } catch { /* unavailable */ } } },
         removeItem: k => { if (k !== ACTIVE_CHAT_KEY) { try { real?.removeItem(k); } catch { /* unavailable */ } } },
     };
-    runScreen(createFetch(link), storage);
+    runScreen(createFetch(link), storage, pageView(doc));
     // Ctrl+K "세계관 설정집 열기": the original's launcher button, pressed.
-    const open = () => { try { doc.getElementById(ROOT_ID)?.shadowRoot?.querySelector('#launch')?.click(); } catch { /* not mounted */ } };
+    const launcher = () => doc.getElementById(ROOT_ID)?.shadowRoot?.querySelector('#launch');
+    const open = () => { try { launcher()?.click(); } catch { /* not mounted */ } };
+    // Our own entries (input bar menu · drawer tab): the same button, pressed; only when the window is closed.
+    const isOpen = () => { try { return launcher()?.getAttribute('aria-expanded') === 'true'; } catch { return false; } };
+    const offEntries = addEntries({ ctx, open, isOpen, doc });
     const off = link.onEvent(msg => { if (msg?.event === 'command' && msg.id === 'open-world') open(); });
     return () => {
         try { off(); } catch { /* ignore */ }
+        try { offEntries(); } catch { /* ignore */ }
         try { doc.getElementById(ROOT_ID)?.remove(); } catch { /* ignore */ }
         link.dispose();
     };

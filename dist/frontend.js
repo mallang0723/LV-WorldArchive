@@ -127,8 +127,75 @@ function createFetch(link) {
   };
 }
 
+// src/adapter/page.js
+var HIDDEN_FLAGS = ["memoryWorldTab"];
+function pageView(doc, hide = HIDDEN_FLAGS) {
+  const bound = (t, p) => {
+    const v = Reflect.get(t, p);
+    return typeof v === "function" ? v.bind(t) : v;
+  };
+  const dataset = (t) => new Proxy(t, {
+    get: (d, p) => hide.includes(p) ? undefined : Reflect.get(d, p),
+    has: (d, p) => !hide.includes(p) && Reflect.has(d, p),
+    set: (d, p, v) => Reflect.set(d, p, v),
+    deleteProperty: (d, p) => Reflect.deleteProperty(d, p)
+  });
+  const root = (t) => new Proxy(t, { get: (e, p) => p === "dataset" ? dataset(e.dataset) : bound(e, p), set: (e, p, v) => Reflect.set(e, p, v) });
+  return new Proxy(doc, {
+    get: (d, p) => p === "documentElement" ? root(d.documentElement) : bound(d, p),
+    set: (d, p, v) => Reflect.set(d, p, v)
+  });
+}
+
+// src/adapter/entries.js
+var ENTRY_LABEL = "세계관 설정집";
+var TAB_TITLE = "설정집";
+var ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg>';
+function addEntries({ ctx, open, isOpen = () => false, doc = globalThis.document }) {
+  const handles = [], offs = [];
+  const press = () => {
+    try {
+      if (!isOpen())
+        open();
+    } catch {}
+  };
+  try {
+    const tab = ctx.ui.registerDrawerTab({ id: "world-archive", title: ENTRY_LABEL, shortName: TAB_TITLE, headerTitle: ENTRY_LABEL, description: "인물·장소·집단·규칙·일정 정리 열기", keywords: ["세계관", "설정집", "세계", "world", "archive"], iconSvg: ICON });
+    handles.push(tab);
+    const card = doc.createElement("div");
+    card.style.cssText = "padding:12px;display:flex;flex-direction:column;gap:10px";
+    const note = doc.createElement("p");
+    note.textContent = "롤플레이를 읽어 정리한 세계관 설정집을 엽니다.";
+    note.style.cssText = "margin:0;font-size:13px;opacity:.8";
+    const btn = doc.createElement("button");
+    btn.type = "button";
+    btn.textContent = `${ENTRY_LABEL} 열기`;
+    btn.style.cssText = "padding:8px 12px;border-radius:8px;cursor:pointer";
+    btn.addEventListener("click", press);
+    card.append(note, btn);
+    tab.root.replaceChildren(card);
+  } catch {}
+  try {
+    const a = ctx.ui.registerInputBarAction({ id: "world-archive-open", label: ENTRY_LABEL, iconSvg: ICON });
+    handles.push(a);
+    offs.push(a.onClick(press));
+  } catch {}
+  return () => {
+    for (const o of offs) {
+      try {
+        o?.();
+      } catch {}
+    }
+    for (const h of handles) {
+      try {
+        h.destroy();
+      } catch {}
+    }
+  };
+}
+
 // src/generated/screen.generated.js
-function runScreen(fetch, localStorage) {
+function runScreen(fetch, localStorage, document) {
   (() => {
     const EMBEDDED = typeof __WORLD_ARCHIVE_EMBEDDED__ !== "undefined" && __WORLD_ARCHIVE_EMBEDDED__ === true;
     if (!EMBEDDED && document.getElementById("marinara-world-archive-root"))
@@ -2819,12 +2886,21 @@ function setup(ctx, opts = {}) {
       }
     }
   };
-  runScreen(createFetch(link), storage);
+  runScreen(createFetch(link), storage, pageView(doc));
+  const launcher = () => doc.getElementById(ROOT_ID)?.shadowRoot?.querySelector("#launch");
   const open = () => {
     try {
-      doc.getElementById(ROOT_ID)?.shadowRoot?.querySelector("#launch")?.click();
+      launcher()?.click();
     } catch {}
   };
+  const isOpen = () => {
+    try {
+      return launcher()?.getAttribute("aria-expanded") === "true";
+    } catch {
+      return false;
+    }
+  };
+  const offEntries = addEntries({ ctx, open, isOpen, doc });
   const off = link.onEvent((msg) => {
     if (msg?.event === "command" && msg.id === "open-world")
       open();
@@ -2832,6 +2908,9 @@ function setup(ctx, opts = {}) {
   return () => {
     try {
       off();
+    } catch {}
+    try {
+      offEntries();
     } catch {}
     try {
       doc.getElementById(ROOT_ID)?.remove();

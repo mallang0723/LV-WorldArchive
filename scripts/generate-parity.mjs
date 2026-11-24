@@ -22,7 +22,7 @@ export function generateParity() {
     const doc = `# 세계관 설정집 0.8.4-beta (원작 ${pins.commit.slice(0, 7)}) → Lumiverse 이식 동등성 표
 
 원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 \`${pins.commit}\` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
-이식판: \`0.8.4-beta-lv.1\`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 \`scripts/generate-parity.mjs\`가 원작 파일에서 뽑아 만들고, \`tests/parity.test.js\`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
+이식판: \`0.8.4-beta-lv.2-v1\`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 \`scripts/generate-parity.mjs\`가 원작 파일에서 뽑아 만들고, \`tests/parity.test.js\`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
 
 ## 맨 위: 없음 · 대역 · 앵커(생성) 변환
 
@@ -53,7 +53,17 @@ export function generateParity() {
 | \`localStorage['marinara-active-chat-id']\` (열린 채팅) | 같은 이름을 부르면 Lumiverse의 열린 채팅 id를 돌려주는 \`localStorage\` 대역(다른 키는 진짜 \`localStorage\`) | ✅ 시험 · ✅ 브라우저 QA |
 | \`GET /api/chats/:id\` (채팅 이름) | 백엔드 라우터가 \`chats.get\`으로 \`{ id, name }\` 답함 | ✅ 시험 |
 | 매크로 결과 안의 \`{{\` \`}}\` | 호스트가 매크로 결과를 다시 풀어 읽으므로 글 속 \`{{ }}\` 사이에 폭 없는 공백 한 글자를 끼움(글자 모양은 그대로) | ✅ 시험 |
+| 기억 서재가 문서에 다는 깃발 \`data-memory-world-tab="on"\` (원작 \`tabShown()\`: 켜져 있으면 떠 있는 티켓 버튼을 숨김, 2초마다 다시 읽음) | Lumiverse의 기억 서재도 같은 깃발을 달지만 그 「세계관」 칸은 기억 서재 창 안에만 있어, 깃발이 켜지면 채팅 화면에서는 이 화면으로 갈 길이 사라짐. **원작 화면에 넘기는 \`document\`를 대역(\`src/adapter/page.js\`)으로 해 그 깃발 하나만 없는 것으로 읽게 함**(나머지 \`document\`는 그대로, 원작 글자는 안 고침) → 티켓 버튼은 기억 서재와 함께여도 뜸 | ✅ 시험(\`tests/page.test.js\`) · ✅ 브라우저 QA(깃발 켜고 버튼 확인) |
 | 확장 서랍(boricha417)에 담김 | Lumiverse엔 그 서랍이 없음. 원작의 **WORLD ARCHIVE 티켓 버튼**(끌어서 옮기기 포함)은 원작 코드 그대로 뜨고, 덤으로 Ctrl+K 「세계관 설정집 열기」 명령이 같은 버튼을 누름 | ✅ 브라우저 QA |
+
+### 우리 추가 기능 (원작에 없음 — 이식판이 원작 화면 위에 더한 것, 원작 화면은 그대로)
+원작의 티켓 버튼이 가려지거나 손이 닿지 않아도 설정집에 갈 수 있도록 길을 더했습니다. 모두 원작의 \`#launch\` 버튼을 누르는 것과 같고(창이 이미 열려 있으면 건드리지 않음), 코드는 \`src/adapter/entries.js\`입니다.
+
+| 추가 | 동작 | 확인 |
+|---|---|---|
+| 입력창 메뉴 「세계관 설정집」 (\`registerInputBarAction\`) | 누르면 설정집 창을 엶 | ✅ 시험(\`tests/entries.test.js\`) |
+| 확장 서랍 「설정집」 탭 (\`registerDrawerTab\`) + 「세계관 설정집 열기」 버튼 | 누르면 설정집 창을 엶 | ✅ 시험 |
+| Ctrl+K 「세계관 설정집 열기」 (0.8.3 이후) | 같은 버튼을 누름 | ✅ 브라우저 QA |
 
 ### 앵커(생성) 변환 — 원작 파일은 바이트 그대로, 생성물에서만
 \`scripts/generate-lib.mjs\`, \`scripts/generate-screen.mjs\`가 만들고 \`src/generated/\`에 둠(git 제외). 원작 파일 어디에도 손대지 않음.
