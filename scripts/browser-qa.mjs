@@ -82,11 +82,11 @@ for (const [bname, type, exe] of browsers) {
         await page.evaluate(() => fetch('./__cmd?id=open-world'));
         await page.waitForFunction(() => !document.getElementById('marinara-world-archive-root').shadowRoot.querySelector('#panel').hidden, null, { timeout: 8000 }).catch(() => {});
         check(await inRoot(r => !r.querySelector('#panel').hidden), `${tag}: the Ctrl+K command opens the window`);
-        // The memory library's flag (data-memory-world-tab="on") must not hide the launcher on Lumiverse (the original re-reads it every 2 s);
-        // our own entries (input bar menu, drawer tab) open the window, and only open it.
+        // The original hides the launcher while the memory library's flag (data-memory-world-tab="on") is on (it re-reads it every 2 s): kept as is.
+        // Our own entries (input bar menu, drawer tab) open the window even then, and only open it.
         await page.evaluate(() => { const r = document.getElementById('marinara-world-archive-root').shadowRoot; r.querySelector('#backdrop')?.click(); document.documentElement.dataset.memoryWorldTab = 'on'; });
         await page.waitForTimeout(2600);
-        check(await inRoot(r => !r.querySelector('#launch').hidden && r.querySelector('#panel').hidden), `${tag}: the launcher stays visible while the memory library's world-tab flag is on`);
+        check(await inRoot(r => r.querySelector('#launch').hidden && r.querySelector('#panel').hidden), `${tag}: the original hides the launcher while the memory library's world-tab flag is on (as in the original)`);
         check(await page.evaluate(() => qa.entries.action?.opts.label === '세계관 설정집' && qa.entries.tab?.opts.shortName === '설정집'), `${tag}: input bar entry 「세계관 설정집」 and drawer tab 「설정집」 are registered`);
         await page.evaluate(() => qa.entries.click());
         await page.waitForTimeout(300);
@@ -94,11 +94,14 @@ for (const [bname, type, exe] of browsers) {
         await page.evaluate(() => { qa.entries.click(); });
         await page.waitForTimeout(300);
         check(await inRoot(r => !r.querySelector('#panel').hidden), `${tag}: the entry only opens (a second press leaves the open window open)`);
-        await page.evaluate(() => { delete document.documentElement.dataset.memoryWorldTab; document.getElementById('marinara-world-archive-root').shadowRoot.querySelector('#backdrop')?.click(); });
+        await page.evaluate(() => { document.getElementById('marinara-world-archive-root').shadowRoot.querySelector('#backdrop')?.click(); });
         await page.waitForTimeout(150);
         await page.evaluate(() => qa.entries.tab.root.querySelector('button').click());
         await page.waitForTimeout(300);
-        check(await inRoot(r => !r.querySelector('#panel').hidden), `${tag}: the drawer tab's open button opens the window`);
+        check(await inRoot(r => !r.querySelector('#panel').hidden), `${tag}: the drawer tab's open button opens the window (launcher still hidden by the flag)`);
+        await page.evaluate(() => { document.getElementById('marinara-world-archive-root').shadowRoot.querySelector('#backdrop')?.click(); delete document.documentElement.dataset.memoryWorldTab; });
+        await page.waitForTimeout(2600);
+        check(await inRoot(r => !r.querySelector('#launch').hidden), `${tag}: the launcher is back when the flag goes off`);
         // 백업: the original's own button builds a file from the export route and downloads it (Blob + <a download>, no network)
         await page.evaluate(() => { const r = document.getElementById('marinara-world-archive-root').shadowRoot; [...r.querySelectorAll('button')].find(b => /세계관 정보/.test(b.innerText))?.click(); });
         await page.waitForTimeout(400);

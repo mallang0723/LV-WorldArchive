@@ -1,7 +1,6 @@
 // 세계관 설정집 (Lumiverse) — frontend entry: the original screen (byte-identical, see scripts/generate-screen.mjs) started with a
 // `fetch` that speaks to the backend over the extension channel and a `localStorage` that answers the open chat from Lumiverse.
 import { createLink, createFetch } from './adapter/link.js';
-import { pageView } from './adapter/page.js';
 import { addEntries } from './adapter/entries.js';
 import { runScreen } from './generated/screen.generated.js';
 
@@ -23,7 +22,7 @@ export function setup(ctx, opts = {}) {
         setItem: (k, v) => { if (k !== ACTIVE_CHAT_KEY) { try { real?.setItem(k, v); } catch { /* unavailable */ } } },
         removeItem: k => { if (k !== ACTIVE_CHAT_KEY) { try { real?.removeItem(k); } catch { /* unavailable */ } } },
     };
-    runScreen(createFetch(link), storage, pageView(doc));
+    runScreen(createFetch(link), storage);
     // Ctrl+K "세계관 설정집 열기": the original's launcher button, pressed.
     const launcher = () => doc.getElementById(ROOT_ID)?.shadowRoot?.querySelector('#launch');
     const open = () => { try { launcher()?.click(); } catch { /* not mounted */ } };

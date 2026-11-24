@@ -127,26 +127,6 @@ function createFetch(link) {
   };
 }
 
-// src/adapter/page.js
-var HIDDEN_FLAGS = ["memoryWorldTab"];
-function pageView(doc, hide = HIDDEN_FLAGS) {
-  const bound = (t, p) => {
-    const v = Reflect.get(t, p);
-    return typeof v === "function" ? v.bind(t) : v;
-  };
-  const dataset = (t) => new Proxy(t, {
-    get: (d, p) => hide.includes(p) ? undefined : Reflect.get(d, p),
-    has: (d, p) => !hide.includes(p) && Reflect.has(d, p),
-    set: (d, p, v) => Reflect.set(d, p, v),
-    deleteProperty: (d, p) => Reflect.deleteProperty(d, p)
-  });
-  const root = (t) => new Proxy(t, { get: (e, p) => p === "dataset" ? dataset(e.dataset) : bound(e, p), set: (e, p, v) => Reflect.set(e, p, v) });
-  return new Proxy(doc, {
-    get: (d, p) => p === "documentElement" ? root(d.documentElement) : bound(d, p),
-    set: (d, p, v) => Reflect.set(d, p, v)
-  });
-}
-
 // src/adapter/entries.js
 var ENTRY_LABEL = "세계관 설정집";
 var TAB_TITLE = "설정집";
@@ -195,7 +175,7 @@ function addEntries({ ctx, open, isOpen = () => false, doc = globalThis.document
 }
 
 // src/generated/screen.generated.js
-function runScreen(fetch, localStorage, document) {
+function runScreen(fetch, localStorage) {
   (() => {
     const EMBEDDED = typeof __WORLD_ARCHIVE_EMBEDDED__ !== "undefined" && __WORLD_ARCHIVE_EMBEDDED__ === true;
     if (!EMBEDDED && document.getElementById("marinara-world-archive-root"))
@@ -2886,7 +2866,7 @@ function setup(ctx, opts = {}) {
       }
     }
   };
-  runScreen(createFetch(link), storage, pageView(doc));
+  runScreen(createFetch(link), storage);
   const launcher = () => doc.getElementById(ROOT_ID)?.shadowRoot?.querySelector("#launch");
   const open = () => {
     try {
