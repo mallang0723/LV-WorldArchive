@@ -3,7 +3,7 @@
 > **비공식 Lumiverse 이식판 · 원작 tlsiddl · 개인용 비공개**
 > - 원작: 세계관 설정집 / marinara-world-archive — 작성자 [tlsiddl](https://github.com/tlsiddl) — https://github.com/tlsiddl/marinara-world-archive (커밋 `87a4067`, 판 0.8.4-beta)
 > - 원작에 라이선스 표기가 없어 **공개·재배포하지 않는 개인용 이식**입니다. 원작에 대한 소유권을 주장하지 않으며, 원작자 · Lumiverse · Marinara와 관계가 없습니다. 이 저장소에는 라이선스 파일을 두지 않습니다.
-> - 판: `0.8.4-beta-lv.2-v1`
+> - 판: `0.8.4-beta-lv.2`
 
 롤플레이 대화를 읽어 **인물 · 장소 · 집단 · 규칙 · 시스템 · 일정**을 근거 문장과 함께 정리하고, 프롬프트의 `{{world}}` 자리에 넣어 주는 확장입니다. 화면 · 서버 모듈은 원작을 **바이트 그대로** 가져와(`vendor/upstream/`) 쓰고, Lumiverse와 다른 부분만 `src/adapter/`가 메웁니다. 무엇이 없고 무엇이 대역인지는 [docs/marinara-world-archive-87a4067-parity.md](docs/marinara-world-archive-87a4067-parity.md) 맨 위에 있습니다.
 
@@ -26,7 +26,7 @@ Lumiverse의 설치 API는 `https://` 주소만 받고, 이 저장소는 비공�
 
 ## 바뀐 점 (CHANGELOG)
 
-- **0.8.4-beta-lv.2-v1** — 우리 추가 진입 둘(입력창 메뉴 「세계관 설정집」 · 확장 서랍 「설정집」 탭). 기억 서재가 문서에 `data-memory-world-tab="on"`을 달면 원작이 떠 있는 WORLD ARCHIVE 버튼을 숨기는데(`extension.js` `tabShown()`), 이것은 원작대로 두기로 했습니다(관리자 결정 2026-11-24). 버튼이 숨은 동안에는 새 진입이나 기억 서재의 「세계관」 칸으로 엽니다.
+- **0.8.4-beta-lv.2** (staging 0.8.4-beta-lv.2-v1과 코드 동일) — 우리 추가 진입 둘(입력창 메뉴 「세계관 설정집」 · 확장 서랍 「설정집」 탭). 기억 서재가 문서에 `data-memory-world-tab="on"`을 달면 원작이 떠 있는 WORLD ARCHIVE 버튼을 숨기는데(`extension.js` `tabShown()`), 이것은 원작대로 두기로 했습니다(관리자 결정 2026-11-24). 버튼이 숨은 동안에는 새 진입이나 기억 서재의 「세계관」 칸으로 엽니다.
 - 0.8.4-beta-lv.1 — 원작 0.8.4-beta(87a4067) 통이식.
 
 ## 기억 서재와 함께 쓰기
