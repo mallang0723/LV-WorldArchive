@@ -1,0 +1,209 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { planBlocks, createAutoInsert, INSERTED_PATH, AUTO_NOTES } from '../src/adapter/auto-insert.js';
+import { readAutoInsertContext, startAutoInsertChecks } from '../src/adapter/auto-insert-client.js';
+import { SETTINGS_PATH } from '../src/adapter/settings.js';
+import { start } from '../src/backend.js';
+import { fake } from './fake.js';
+
+const context = { selfEnabled: true, externalEnabled: false };
+const block = (id, extra = {}) => ({ id, name: id, content: '', role: 'system', enabled: true, marker: null, group: null, ...extra });
+const preset = (id, blocks = []) => ({ id, provider: 'loom', engine: 'custom', cache_revision: 1, prompt_order: blocks, metadata: { keep: true }, parameters: { temperature: 0.8 } });
+const insert = blocks => planBlocks(blocks, [], true, () => 'new').blocks;
+const order = blocks => blocks.map(b => b.id);
+
+test('placement: above history, end of leading system run, or very top', () => {
+    assert.deepEqual(order(insert([block('a'), block('u', { role: 'user' }), block('h', { marker: 'chat_history' })])), ['a', 'u', 'new', 'h']);
+    assert.deepEqual(order(insert([block('a'), block('b'), block('u', { role: 'user' }), block('c')])), ['a', 'b', 'new', 'u', 'c']);
+    assert.deepEqual(order(insert([block('u', { role: 'user' }), block('a')])), ['new', 'u', 'a']);
+    assert.deepEqual(order(insert([block('a'), block('b')])), ['a', 'b', 'new']);
+    assert.deepEqual(order(insert([])), ['new']);
+    const world = insert([])[0];
+    assert.equal(world.name, '🌍 World'); assert.equal(world.content, '{{world}}');
+});
+
+test('enabled memory takes priority; disabled blocks and categories count as absent', () => {
+    const memory = block('m', { name: '📚 Memory', content: '{{memory_ledger}}' });
+    const history = block('h', { marker: 'chat_history' });
+    assert.deepEqual(order(insert([block('a'), memory, history])), ['a', 'new', 'm', 'h']);
+    assert.deepEqual(order(insert([block('a'), { ...memory, enabled: false }, history])), ['a', 'm', 'new', 'h']);
+    const cat = block('c', { marker: 'category', enabled: false });
+    const hiddenMacro = block('w', { group: 'c', content: '{{world}}' });
+    assert.deepEqual(order(insert([cat, hiddenMacro, { ...memory, group: 'c' }, history])), ['c', 'w', 'm', 'new', 'h']);
+    assert.deepEqual(order(insert([block('u', { enabled: false, role: 'user' }), block('a')])), ['u', 'a', 'new']);
+    assert.deepEqual(order(insert([block('a'), { ...history, enabled: false }, block('u', { role: 'user' })])), ['a', 'new', 'h', 'u']);
+    // Explicitly ungrouped World remains active after a disabled category, including subsequent checks.
+    const result = insert([cat, hiddenMacro]);
+    assert.equal(planBlocks(result, ['new'], true), null);
+});
+
+test('any enabled macro skips insertion; moving an inserted block never moves it back', () => {
+    for (const macro of ['{{world}}', '{{세계}}']) {
+        assert.equal(planBlocks([block('a'), block('h', { marker: 'chat_history' }), block('w', { role: 'assistant', content: `prefix ${macro} suffix` })], [], true), null);
+    }
+    const blocks = insert([block('a'), block('h', { marker: 'chat_history' })]);
+    const world = blocks.splice(1, 1)[0]; blocks.push(world);
+    assert.equal(planBlocks(blocks, ['new'], true), null);
+    assert.deepEqual(order(blocks), ['a', 'h', 'new']);
+});
+
+test('OFF removes only recorded IDs whose content is still exactly world', () => {
+    const blocks = [block('ours', { content: '{{world}}', enabled: false }), block('other', { content: '{{world}}' }), block('edited', { content: '{{world}} ' }), block('alias', { content: '{{세계}}' })];
+    assert.deepEqual(order(planBlocks(blocks, ['ours', 'edited', 'alias'], false).blocks), ['other', 'edited', 'alias']);
+    assert.equal(planBlocks(blocks, [], false), null);
+});
+
+function fixture(rows = [preset('p')]) {
+    const f = fake();
+    const data = new Map([['u1', rows.map(row => structuredClone(row))], ['u2', [preset('private')]]]);
+    const calls = [], writes = [];
+    let beforeUpdate, permission = true, macro = true, time = 0;
+    f.api.permissions.has = p => p !== 'presets' || permission;
+    f.api.presets = {
+        async list({ userId, limit, offset }) {
+            calls.push(['list', userId, offset]);
+            const rows = data.get(userId) || [];
+            return { data: structuredClone(rows.slice(offset, offset + limit)), total: rows.length };
+        },
+        async get(id, userId) { calls.push(['get', userId, id]); return structuredClone(data.get(userId)?.find(p => p.id === id) || null); },
+        async update(id, patch, userId) {
+            const p = data.get(userId).find(p => p.id === id);
+            await beforeUpdate?.(p, patch);
+            assert.ok(Number.isInteger(patch.expected_cache_revision));
+            if (p.cache_revision !== patch.expected_cache_revision) throw Object.assign(new Error('revision conflict'), { code: 'PRESET_REVISION_CONFLICT' });
+            writes.push({ id, patch: structuredClone(patch), userId });
+            p.prompt_order = structuredClone(patch.prompt_order); p.cache_revision++;
+            // Same sorting behavior as host: every write moves its row to the front.
+            data.set(userId, [p, ...data.get(userId).filter(row => row !== p)]);
+            return structuredClone(p);
+        },
+    };
+    const make = () => createAutoInsert({ api: f.api, macroReady: () => macro, now: () => time });
+    return { f, data, calls, writes, make, setPermission(v) { permission = v; }, setMacro(v) { macro = v; }, setTime(v) { time = v; }, beforeUpdate(fn) { beforeUpdate = fn; } };
+}
+
+test('permission, enabled external extension, unknown status, self disabled, and unregistered macro are no-ops', async () => {
+    const t = fixture(), service = t.make();
+    assert.equal(await service.check('u1', { ...context, externalEnabled: true }), AUTO_NOTES.external);
+    t.setPermission(false);
+    assert.equal(await service.check('u1', context), AUTO_NOTES.permission);
+    t.setPermission(true); t.setMacro(false);
+    await service.check('u1', context); t.setMacro(true);
+    await service.check('u1', null);
+    await service.check('u1', { ...context, selfEnabled: false });
+    await service.check('', context);
+    assert.deepEqual(t.calls, []); assert.equal(t.f.files.size, 0);
+    await service.dispose();
+});
+
+test('all pages, user isolation, revision-only patches, batched journal and no repeated writes', async () => {
+    const t = fixture(Array.from({ length: 205 }, (_, i) => preset(`p${i}`)));
+    t.data.get('u1').push({ ...preset('legacy'), provider: 'other', engine: 'other' });
+    const storageWrite = t.f.api.userStorage.write;
+    let journalWrites = 0;
+    t.f.api.userStorage.write = async (...args) => { if (args[0] === INSERTED_PATH) journalWrites++; return storageWrite(...args); };
+    const service = t.make();
+    await Promise.all([service.check('u1', context), service.check('u1', context)]);
+    assert.equal(t.writes.length, 205); assert.equal(journalWrites, 1);
+    assert.equal(t.data.get('u2')[0].prompt_order.length, 0);
+    assert.equal(t.data.get('u1').find(p => p.id === 'legacy').prompt_order.length, 0);
+    for (const write of t.writes) assert.deepEqual(Object.keys(write.patch).sort(), ['expected_cache_revision', 'prompt_order']);
+    assert.deepEqual(t.data.get('u1')[0].metadata, { keep: true });
+    await service.dispose();
+});
+
+test('durable ownership survives restart, move and OFF; manual and edited blocks survive', async () => {
+    const t = fixture(), service = t.make();
+    await service.check('u1', context); await service.dispose();
+    const row = t.data.get('u1')[0], owned = row.prompt_order[0];
+    row.prompt_order = [block('h', { marker: 'chat_history' }), owned, block('manual', { content: '{{world}}' })];
+    const restarted = t.make();
+    await restarted.check('u1', context);
+    assert.equal(t.writes.length, 1);
+    t.f.files.set(`u1:${SETTINGS_PATH}`, JSON.stringify({ autoInsert: false }));
+    await restarted.check('u1', { ...context, externalEnabled: true });
+    assert.equal(t.writes.length, 1);
+    await restarted.check('u1', context);
+    assert.deepEqual(order(row.prompt_order), ['h', 'manual']);
+    await restarted.dispose();
+});
+
+test('revision conflict preserves concurrent edits and retries with a fresh read', async () => {
+    const t = fixture(), service = t.make();
+    t.beforeUpdate(p => { p.prompt_order.push(block('concurrent')); p.cache_revision++; t.beforeUpdate(null); });
+    assert.equal(await service.check('u1', context), AUTO_NOTES.failed);
+    assert.deepEqual(order(t.data.get('u1')[0].prompt_order), ['concurrent']);
+    await service.check('u1', context);
+    assert.equal(t.writes.length, 1);
+    assert.equal(t.data.get('u1')[0].prompt_order[0].id, 'concurrent');
+    const owned = JSON.parse(t.f.files.get(`u1:${INSERTED_PATH}`));
+    assert.equal(owned.p.length, 1);
+    await service.dispose();
+});
+
+test('journal failure prevents preset insertion; interrupted commit retains cleanup ownership', async () => {
+    const t = fixture(), service = t.make();
+    const write = t.f.api.userStorage.write;
+    t.f.api.userStorage.write = async () => { throw Error('unavailable'); };
+    assert.equal(await service.check('u1', context), AUTO_NOTES.failed);
+    assert.equal(t.writes.length, 0);
+    t.f.api.userStorage.write = write;
+    const update = t.f.api.presets.update;
+    t.f.api.presets.update = async (...args) => { await update(...args); throw Error('reply lost'); };
+    await service.check('u1', context); await service.dispose();
+    t.f.api.presets.update = update;
+    t.f.files.set(`u1:${SETTINGS_PATH}`, JSON.stringify({ autoInsert: false }));
+    const restarted = t.make(); await restarted.check('u1', context);
+    assert.equal(t.data.get('u1')[0].prompt_order.length, 0);
+    await restarted.dispose();
+});
+
+test('periodic scans run at most once per minute per user, and stop after disposal', async () => {
+    const t = fixture(), service = t.make();
+    await service.check('u1', context);
+    const count = t.calls.length;
+    t.setTime(59_999); await service.check('u1', context, 'periodic');
+    assert.equal(t.calls.length, count);
+    t.setTime(60_000); await service.check('u1', context, 'periodic');
+    assert.ok(t.calls.length > count);
+    await service.dispose(); const stopped = t.calls.length;
+    await service.check('u1', context); assert.equal(t.calls.length, stopped);
+});
+
+test('settings route toggles default ON and OFF without losing the floating button preference', async () => {
+    const t = fixture(), stop = start(t.f.api);
+    try {
+        await t.f.rpc('POST', 'ext/auto-insert/check', { autoInsertContext: context });
+        assert.equal(t.writes.length, 1);
+        await t.f.rpc('POST', 'ext/settings', { floatingButton: false });
+        const response = await t.f.rpc('POST', 'ext/settings', { autoInsert: false, autoInsertContext: context });
+        assert.deepEqual(response.data.settings, { floatingButton: false, autoInsert: false });
+        assert.equal(t.data.get('u1')[0].prompt_order.length, 0);
+        assert.equal((await t.f.rpc('POST', 'ext/settings', { autoInsert: 'false' })).status, 400);
+    } finally { await stop(); }
+});
+
+test('extension status uses host identifiers and enabled flag, failing closed on unreadable status', async () => {
+    let requested;
+    const read = extensions => readAutoInsertContext(async (...args) => { requested = args; return { ok: true, json: async () => ({ extensions }) }; });
+    assert.deepEqual(await read([{ id: 'opaque', identifier: 'anon_world_lv', enabled: true }, { identifier: 'memory_autoinject_lv', enabled: true }]), { selfEnabled: true, externalEnabled: true });
+    assert.equal(requested[0], '/api/v1/spindle');
+    assert.equal((await read([{ identifier: 'memory_autoinject_lv', enabled: false }])).externalEnabled, false);
+    assert.equal(await readAutoInsertContext(async () => { throw Error('offline'); }), null);
+});
+
+test('frontend startup, drawer and minute timer trigger checks; cleanup removes timer and subscription', async () => {
+    let drawer, tick, delay, cancelled, unsubscribed = false;
+    const calls = [], notes = [];
+    const checks = startAutoInsertChecks({
+        ctx: { state: { subscribe(key, fn) { assert.equal(key, 'ui.drawer'); drawer = fn; return () => { unsubscribed = true; }; } } },
+        link: { async call(...args) { calls.push(args); return { note: 'ready' }; } },
+        getContext: async () => context, setNote: note => notes.push(note),
+        interval(fn, ms) { tick = fn; delay = ms; return 42; }, cancel(id) { cancelled = id; },
+    });
+    await checks.ready; assert.equal(calls.length, 1); assert.equal(delay, 60_000);
+    drawer({ open: true }); await checks.check(); assert.equal(calls.length, 2);
+    tick(); await checks.check(); assert.equal(calls[2][2].reason, 'periodic');
+    checks.dispose(); tick(); await checks.check();
+    assert.equal(calls.length, 3); assert.equal(cancelled, 42); assert.ok(unsubscribed); assert.equal(notes.length, 3);
+});

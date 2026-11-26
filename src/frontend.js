@@ -4,6 +4,7 @@ import { createLink, createFetch } from './adapter/link.js';
 import { addEntries } from './adapter/entries.js';
 import { setLauncherVisible } from './adapter/launcher.js';
 import { createSettingsCard } from './adapter/settings-card.js';
+import { readAutoInsertContext, startAutoInsertChecks } from './adapter/auto-insert-client.js';
 import { runScreen } from './generated/screen.generated.js';
 
 export const ACTIVE_CHAT_KEY = 'marinara-active-chat-id';   // where the original reads "the chat the person is looking at"
@@ -30,10 +31,13 @@ export function setup(ctx, opts = {}) {
     const open = () => { try { launcher()?.click(); } catch { /* not mounted */ } };
     // Our own entries (input bar menu · drawer tab): the same button, pressed; only when the window is closed.
     const isOpen = () => { try { return launcher()?.getAttribute('aria-expanded') === 'true'; } catch { return false; } };
-    const settings = createSettingsCard({ link, doc, setFloatingButtonVisible: visible => setLauncherVisible(launcher(), visible) });
+    const getContext = () => readAutoInsertContext(win.fetch.bind(win));
+    const settings = createSettingsCard({ link, doc, getAutoInsertContext: getContext, setFloatingButtonVisible: visible => setLauncherVisible(launcher(), visible) });
+    const autoChecks = startAutoInsertChecks({ ctx, link, getContext, setNote: settings.setAutoInsertNote });
     const offEntries = addEntries({ ctx, open, isOpen, doc, settingsCard: settings.card });
     const off = link.onEvent(msg => { if (msg?.event === 'command' && msg.id === 'open-world') open(); });
     return () => {
+        autoChecks.dispose();
         settings.dispose();
         try { off(); } catch { /* ignore */ }
         try { offEntries(); } catch { /* ignore */ }

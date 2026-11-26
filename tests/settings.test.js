@@ -59,8 +59,8 @@ test('default ON; OFF applies immediately, persists per user across restart, and
         assert.equal(ui.button.style.display, 'none');
         assert.equal(ui.button.style.priority, 'important');
         await ui.idle();
-        assert.deepEqual(JSON.parse(f.files.get(`u1:${SETTINGS_PATH}`)), { floatingButton: false });
-        assert.deepEqual(await channel(f, 'u2').call('GET', 'ext/settings'), { floatingButton: true });
+        assert.deepEqual(JSON.parse(f.files.get(`u1:${SETTINGS_PATH}`)), { floatingButton: false, autoInsert: true });
+        assert.deepEqual(await channel(f, 'u2').call('GET', 'ext/settings'), { floatingButton: true, autoInsert: true });
 
         let press, opened = false, clicks = 0;
         ui.button.click = () => { clicks++; opened = true; };
@@ -88,7 +88,7 @@ test('default ON; OFF applies immediately, persists per user across restart, and
         assert.equal(ui.button.hidden, false);
         assert.equal(ui.button.style.display, undefined);
         await ui.idle();
-        assert.deepEqual(await channel(f).call('GET', 'ext/settings'), { floatingButton: true });
+        assert.deepEqual(await channel(f).call('GET', 'ext/settings'), { floatingButton: true, autoInsert: true });
     } finally { ui?.dispose(); await stop(); }
 });
 
@@ -121,7 +121,7 @@ test('late initial read cannot override a toggle; rapid writes stay ordered', as
         return Promise.resolve({ settings: body });
     } });
     ui.toggle(false);
-    load({ floatingButton: true });
+    load({ floatingButton: true, autoInsert: true });
     await ui.ready;
     assert.equal(ui.input.checked, false);
     ui.toggle(true);
@@ -149,7 +149,7 @@ test('failed save restores the persisted choice and reports failure; disposed ca
     let load;
     const other = mount({ call: () => new Promise(resolve => { load = resolve; }) });
     other.dispose();
-    load({ floatingButton: false });
+    load({ floatingButton: false, autoInsert: true });
     await other.ready;
     assert.equal(other.button.hidden, false);
 });
@@ -162,6 +162,39 @@ test('settings routes require host user identity, reject invalid values, and sur
         assert.equal(f.files.size, 0);
         f.api.userStorage.write = async () => { throw new Error('storage unavailable'); };
         assert.equal((await f.rpc('POST', 'ext/settings', { floatingButton: false })).ok, false);
-        assert.deepEqual(await channel(f).call('GET', 'ext/settings'), { floatingButton: true });
+        assert.deepEqual(await channel(f).call('GET', 'ext/settings'), { floatingButton: true, autoInsert: true });
     } finally { await stop(); }
+});
+
+test('auto insert toggle defaults ON, serializes choices, and shows the backend note', async () => {
+    const calls = [];
+    const ui = mount({ async call(method, path, body) {
+        if (method === 'GET') return { floatingButton: true, autoInsert: true };
+        calls.push(body.autoInsert);
+        return { autoInsertNote: '프리셋 권한이 없어요.' };
+    } });
+    await ui.ready;
+    const input = ui.card.children[4].children[0], note = ui.card.children[5];
+    assert.equal(input.checked, true);
+    input.checked = false; input.listeners.change();
+    input.checked = true; input.listeners.change();
+    await ui.idle();
+    assert.deepEqual(calls, [false, true]);
+    assert.equal(note.textContent, '프리셋 권한이 없어요.');
+    assert.equal(ui.input.checked, true);
+    ui.dispose();
+});
+
+test('failed auto insert save restores its persisted choice without changing the floating button', async () => {
+    const ui = mount({ async call(method) {
+        if (method === 'GET') return { floatingButton: false, autoInsert: false };
+        throw Error('unavailable');
+    } });
+    await ui.ready;
+    const input = ui.card.children[4].children[0];
+    input.checked = true; input.listeners.change(); await ui.idle();
+    assert.equal(input.checked, false);
+    assert.equal(ui.input.checked, false);
+    assert.match(ui.card.children[5].textContent, /저장하지 못/);
+    ui.dispose();
 });

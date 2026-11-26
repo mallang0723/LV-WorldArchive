@@ -9098,7 +9098,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.4-beta";
-var VERSION = `${UPSTREAM_VERSION}-lv.3-v1`;
+var VERSION = `${UPSTREAM_VERSION}-lv.4-v1`;
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9223,22 +9223,197 @@ function createUserInstance({ api, userId, log = () => {}, debounceMs, memory = 
 
 // src/adapter/settings.js
 var SETTINGS_PATH = "world-archive/lv-settings.json";
-function mountSettings(router, storage) {
-  const read = async (userId) => {
-    if (!await storage.exists(SETTINGS_PATH, userId))
-      return { floatingButton: true };
-    const saved = JSON.parse(await storage.read(SETTINGS_PATH, userId));
-    return { floatingButton: saved?.floatingButton !== false };
-  };
-  router.add("GET", "ext/settings", ({ userId }) => read(userId));
+async function readSettings(storage, userId) {
+  const saved = await storage.exists(SETTINGS_PATH, userId) ? JSON.parse(await storage.read(SETTINGS_PATH, userId)) : {};
+  return { floatingButton: saved?.floatingButton !== false, autoInsert: saved?.autoInsert !== false };
+}
+function mountSettings(router, storage, autoInsert) {
+  const queues = new Map;
+  router.add("GET", "ext/settings", ({ userId }) => readSettings(storage, userId));
   router.add("POST", "ext/settings", async ({ userId, body }) => {
-    if (typeof body?.floatingButton !== "boolean") {
-      throw Object.assign(new Error("\uBC84\uD2BC \uD45C\uC2DC \uC124\uC815\uC740 \uCF1C\uAE30 \uB610\uB294 \uB044\uAE30\uC5EC\uC57C \uD569\uB2C8\uB2E4."), { status: 400 });
+    const keys = ["floatingButton", "autoInsert"].filter((k) => Object.hasOwn(body, k));
+    if (!keys.length || keys.some((k) => typeof body[k] !== "boolean")) {
+      throw Object.assign(new Error("\uC124\uC815\uC740 \uCF1C\uAE30 \uB610\uB294 \uB044\uAE30\uC5EC\uC57C \uD569\uB2C8\uB2E4."), { status: 400 });
     }
-    const settings = { floatingButton: body.floatingButton };
-    await storage.write(SETTINGS_PATH, JSON.stringify(settings), userId);
-    return { settings };
+    const next = (queues.get(userId) || Promise.resolve()).then(async () => {
+      const settings = await readSettings(storage, userId);
+      for (const key of keys)
+        settings[key] = body[key];
+      await storage.write(SETTINGS_PATH, JSON.stringify(settings), userId);
+      const autoInsertNote = keys.includes("autoInsert") ? await autoInsert?.check(userId, body.autoInsertContext) : undefined;
+      return { settings, autoInsertNote };
+    });
+    queues.set(userId, next.catch(() => {}));
+    return next;
   });
+}
+
+// src/adapter/link.js
+function uid() {
+  try {
+    const c = globalThis.crypto;
+    if (c && typeof c.randomUUID === "function")
+      return c.randomUUID();
+  } catch {}
+  try {
+    const c = globalThis.crypto;
+    if (c && typeof c.getRandomValues === "function") {
+      const b = c.getRandomValues(new Uint8Array(16));
+      b[6] = b[6] & 15 | 64;
+      b[8] = b[8] & 63 | 128;
+      const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    }
+  } catch {}
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+// src/adapter/auto-insert.js
+var INSERTED_PATH = "world-archive/lv-inserted-blocks.json";
+var AUTO_NOTES = {
+  external: "\uC790\uB3D9 \uC8FC\uC785 \uD655\uC7A5\uC774 \uCF1C\uC838 \uC788\uC5B4 \uADF8\uCABD\uC774 \uB123\uC2B5\uB2C8\uB2E4. \uC774 \uAE30\uB2A5\uC744 \uC4F0\uB824\uBA74 \uADF8 \uD655\uC7A5\uC744 \uB044\uC138\uC694",
+  permission: "\uD504\uB9AC\uC14B \uAD8C\uD55C\uC774 \uC5C6\uC5B4 \uC790\uB3D9\uC73C\uB85C \uB123\uAC70\uB098 \uC9C0\uC6B8 \uC218 \uC5C6\uC5B4\uC694. \uD655\uC7A5 \uAD8C\uD55C\uC5D0\uC11C presets\uB97C \uD5C8\uC6A9\uD574 \uC8FC\uC138\uC694.",
+  unavailable: "\uD655\uC7A5 \uC0C1\uD0DC\uB97C \uD655\uC778\uD558\uC9C0 \uBABB\uD574 \uC790\uB3D9 \uB123\uAE30\uB97C \uBCF4\uB958\uD588\uC5B4\uC694.",
+  failed: "\uC77C\uBD80 \uD504\uB9AC\uC14B\uC744 \uCC98\uB9AC\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694. \uB2E4\uC74C \uD655\uC778 \uB54C \uB2E4\uC2DC \uC2DC\uB3C4\uD569\uB2C8\uB2E4."
+};
+function planBlocks(blocks, ownedIds, enabled, newId = uid) {
+  const owned = new Set(ownedIds);
+  if (!enabled) {
+    const next = blocks.filter((b) => !(owned.has(b.id) && b.content === "{{world}}"));
+    return next.length === blocks.length ? null : { blocks: next };
+  }
+  const categories = new Map(blocks.filter((b) => b.marker === "category").map((b) => [b.id, b]));
+  let category = null;
+  const active = [];
+  blocks.forEach((b, index) => {
+    if (b.marker === "category")
+      category = b;
+    const parent = b.marker === "category" ? null : b.group === undefined ? category : categories.get(b.group);
+    if (b.enabled !== false && parent?.enabled !== false)
+      active.push({ block: b, index });
+  });
+  if (active.some(({ block: b }) => /\{\{(?:world|\uC138\uACC4)\}\}/.test(b.content || "")))
+    return null;
+  const target = active.find(({ block: b }) => b.name === "\uD83D\uDCDA Memory" && b.content?.includes("{{memory_ledger}}")) || active.find(({ block: b }) => b.marker === "chat_history");
+  let index = 0;
+  if (target)
+    index = target.index;
+  else {
+    for (const entry of active) {
+      if (entry.block.marker === "category")
+        continue;
+      if (entry.block.role !== "system")
+        break;
+      index = entry.index + 1;
+    }
+  }
+  const block = {
+    id: newId(),
+    name: "\uD83C\uDF0D World",
+    content: "{{world}}",
+    role: "system",
+    enabled: true,
+    position: "pre_history",
+    depth: 0,
+    marker: null,
+    isLocked: false,
+    color: null,
+    injectionTrigger: [],
+    group: null
+  };
+  return { blocks: [...blocks.slice(0, index), block, ...blocks.slice(index)], inserted: block.id };
+}
+function createAutoInsert({ api, macroReady, now = Date.now }) {
+  const queues = new Map, periodic = new Map;
+  let alive = true;
+  async function run(userId, context, reason) {
+    if (!alive)
+      return "";
+    if (context?.externalEnabled === true)
+      return AUTO_NOTES.external;
+    if (api.permissions?.has?.("presets") !== true)
+      return AUTO_NOTES.permission;
+    if (context?.externalEnabled !== false || context?.selfEnabled !== true || !macroReady())
+      return AUTO_NOTES.unavailable;
+    if (reason === "periodic" && now() - (periodic.get(userId) ?? -Infinity) < 60000)
+      return "";
+    periodic.set(userId, now());
+    const enabled = (await readSettings(api.userStorage, userId)).autoInsert;
+    const storage = api.userStorage;
+    const records = await storage.exists(INSERTED_PATH, userId) ? JSON.parse(await storage.read(INSERTED_PATH, userId)) : {};
+    const presets = new Map;
+    for (let offset = 0;alive; ) {
+      const page = await api.presets.list({ userId, limit: 200, offset });
+      for (const p of page.data)
+        if (p.provider === "loom" || p.engine === "loom")
+          presets.set(p.id, p);
+      offset += page.data.length;
+      if (!page.data.length || offset >= page.total)
+        break;
+    }
+    let failed = false, journalChanged = false;
+    const changes = [];
+    for (const [id, snapshot] of presets) {
+      if (!alive || !macroReady() || !api.permissions.has("presets"))
+        break;
+      try {
+        const owned = Object.hasOwn(records, id) && Array.isArray(records[id]) ? records[id] : [];
+        if (!Array.isArray(snapshot.prompt_order) || !planBlocks(snapshot.prompt_order, owned, enabled, () => "candidate"))
+          continue;
+        const preset = await api.presets.get(id, userId);
+        if (!preset || !Array.isArray(preset.prompt_order) || !Number.isInteger(preset.cache_revision))
+          continue;
+        const plan = planBlocks(preset.prompt_order, owned, enabled);
+        if (!plan)
+          continue;
+        if (plan.inserted) {
+          const retained = owned.filter((blockId) => preset.prompt_order.some((b) => b.id === blockId));
+          Object.defineProperty(records, id, { value: [...retained, plan.inserted], enumerable: true, writable: true, configurable: true });
+          journalChanged = true;
+        }
+        changes.push({ id, plan, revision: preset.cache_revision });
+      } catch {
+        failed = true;
+      }
+    }
+    if (journalChanged)
+      await storage.write(INSERTED_PATH, JSON.stringify(records), userId);
+    let cleaned = false;
+    for (const { id, plan, revision } of changes) {
+      if (!alive || !macroReady() || !api.permissions.has("presets"))
+        break;
+      try {
+        await api.presets.update(id, { prompt_order: plan.blocks, expected_cache_revision: revision }, userId);
+        if (!enabled) {
+          delete records[id];
+          cleaned = true;
+        }
+      } catch {
+        failed = true;
+      }
+    }
+    if (cleaned)
+      await storage.write(INSERTED_PATH, JSON.stringify(records), userId);
+    return failed ? AUTO_NOTES.failed : "";
+  }
+  return {
+    check(userId, context, reason = "explicit") {
+      if (typeof userId !== "string" || !userId)
+        return Promise.resolve(AUTO_NOTES.unavailable);
+      const previous = queues.get(userId) || Promise.resolve();
+      const next = previous.then(() => run(userId, context, reason)).catch(() => AUTO_NOTES.failed);
+      queues.set(userId, next);
+      next.then(() => {
+        if (queues.get(userId) === next)
+          queues.delete(userId);
+      });
+      return next;
+    },
+    async dispose() {
+      alive = false;
+      await Promise.all(queues.values());
+    }
+  };
 }
 
 // src/adapter/interop.js
@@ -9414,7 +9589,11 @@ function start(api, options = {}) {
     return c;
   }
   const router = createRouter();
-  mountSettings(router, api.userStorage);
+  const autoInsert = createAutoInsert({ api, macroReady: () => macrosOn });
+  mountSettings(router, api.userStorage, autoInsert);
+  router.add("POST", "ext/auto-insert/check", async ({ userId, body }) => ({
+    note: await autoInsert.check(userId, body.autoInsertContext, body.reason)
+  }));
   router.fallback("world-archive/", async ({ userId, method, path, query, body }) => {
     const room = roomIdOf(path);
     if (room != null)
@@ -9427,7 +9606,7 @@ function start(api, options = {}) {
     const c = await rawChat(userId, params.id);
     return { id: c.id, name: c.name || "" };
   });
-  router.add("GET", "ext/info", async ({ userId }) => ({ version: VERSION, permissions: Object.fromEntries(["generation", "chats", "chat_mutation", "characters", "interceptor"].map((p) => [p, api.permissions?.has ? api.permissions.has(p) : true])), userId: !!userId }));
+  router.add("GET", "ext/info", async ({ userId }) => ({ version: VERSION, permissions: Object.fromEntries(["generation", "chats", "chat_mutation", "characters", "interceptor", "presets"].map((p) => [p, api.permissions?.has ? api.permissions.has(p) : true])), userId: !!userId }));
   const disposers = [router.attach(api)];
   const endpoint = createApiEndpoint({ api, forUser, rawChat, log });
   endpoint.publish();
@@ -9589,6 +9768,7 @@ function start(api, options = {}) {
     log(`commands: ${e?.message || e}`);
   }
   return async () => {
+    await autoInsert.dispose();
     for (const d of [offInterceptor, offEnded, offPerm, offCommands, ...offs, ...disposers]) {
       try {
         d?.();

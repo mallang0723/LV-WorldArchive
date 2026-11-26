@@ -1,5 +1,5 @@
 // The adapter's drawer settings, using the existing frontend/backend user channel.
-export function createSettingsCard({ link, doc, setFloatingButtonVisible }) {
+export function createSettingsCard({ link, doc, setFloatingButtonVisible, getAutoInsertContext = async () => null }) {
     let alive = true, revision = 0, saved = true;
     let writes = Promise.resolve();
     const card = doc.createElement('div');
@@ -17,6 +17,40 @@ export function createSettingsCard({ link, doc, setFloatingButtonVisible }) {
     const status = doc.createElement('p');
     status.setAttribute('role', 'status');
     card.append(title, label, hint, status);
+    const autoLabel = doc.createElement('label');
+    const autoInput = doc.createElement('input');
+    autoInput.type = 'checkbox';
+    autoInput.checked = true;
+    const autoText = doc.createElement('span');
+    autoText.textContent = '프리셋에 자동으로 넣기';
+    autoLabel.append(autoInput, autoText);
+    const autoNote = doc.createElement('p');
+    autoNote.setAttribute('role', 'status');
+    const warning = doc.createElement('p');
+    warning.textContent = '확장을 지우거나 끄기 전에 이 설정을 먼저 끄세요. 꺼진 확장은 자기 블록을 지울 수 없어요.';
+    card.append(autoLabel, autoNote, warning);
+    let autoRevision = 0, autoSaved = true;
+    const setAutoInsertNote = note => { if (alive) autoNote.textContent = note || ''; };
+    const autoChange = () => {
+        if (!alive) return;
+        const current = ++autoRevision, enabled = autoInput.checked;
+        setAutoInsertNote('저장 중…');
+        writes = writes.then(async () => {
+            try {
+                const autoInsertContext = await getAutoInsertContext();
+                if (!alive) return;
+                const result = await link.call('POST', 'ext/settings', { autoInsert: enabled, autoInsertContext });
+                autoSaved = enabled;
+                if (alive && current === autoRevision) setAutoInsertNote(result.autoInsertNote);
+            } catch {
+                if (alive && current === autoRevision) {
+                    autoInput.checked = autoSaved;
+                    setAutoInsertNote('설정을 저장하지 못했어요. 다시 시도해 주세요.');
+                }
+            }
+        });
+    };
+    autoInput.addEventListener('change', autoChange);
     const apply = visible => {
         if (!alive) return;
         input.checked = visible;
@@ -45,6 +79,7 @@ export function createSettingsCard({ link, doc, setFloatingButtonVisible }) {
     apply(true);
     const loaded = link.call('GET', 'ext/settings').then(settings => {
         if (revision === 0) { saved = settings?.floatingButton !== false; apply(saved); }
+        if (alive && autoRevision === 0) { autoSaved = settings?.autoInsert !== false; autoInput.checked = autoSaved; }
     }).catch(() => {
         if (alive && revision === 0) status.textContent = '설정을 불러오지 못했어요. 다시 열어 주세요.';
     });
@@ -52,6 +87,7 @@ export function createSettingsCard({ link, doc, setFloatingButtonVisible }) {
         card,
         ready: loaded,
         idle: () => writes,
-        dispose() { alive = false; input.removeEventListener('change', change); },
+        setAutoInsertNote,
+        dispose() { alive = false; input.removeEventListener('change', change); autoInput.removeEventListener('change', autoChange); },
     };
 }

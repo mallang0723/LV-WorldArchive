@@ -6,6 +6,7 @@
 import { createRouter } from './common/router.js';
 import { createUserInstance } from './adapter/instance.js';
 import { mountSettings } from './adapter/settings.js';
+import { createAutoInsert } from './adapter/auto-insert.js';
 import { createApiEndpoint, createMemoryLink, roomIdOf } from './adapter/interop.js';
 import { wrapHostError } from './adapter/engine.js';
 import { VERSION, IDENTIFIER } from './version.js';
@@ -47,7 +48,11 @@ export function start(api, options = {}) {
     }
 
     const router = createRouter();
-    mountSettings(router, api.userStorage);
+    const autoInsert = createAutoInsert({ api, macroReady: () => macrosOn });
+    mountSettings(router, api.userStorage, autoInsert);
+    router.add('POST', 'ext/auto-insert/check', async ({ userId, body }) => ({
+        note: await autoInsert.check(userId, body.autoInsertContext, body.reason),
+    }));
     // The screen's own requests: /api/world-archive/* go to the user's instance (the original's routes), /api/chats/:id is the one
     // Marinara route the screen reads (the room's name).
     router.fallback('world-archive/', async ({ userId, method, path, query, body }) => {
@@ -59,7 +64,7 @@ export function start(api, options = {}) {
         return inst.handle({ method, path: Object.keys(query || {}).length ? `${path}?${new URLSearchParams(query)}` : path, body: body ?? {} });
     });
     router.add('GET', 'chats/:id', async ({ userId, params }) => { const c = await rawChat(userId, params.id); return { id: c.id, name: c.name || '' }; });
-    router.add('GET', 'ext/info', async ({ userId }) => ({ version: VERSION, permissions: Object.fromEntries(['generation', 'chats', 'chat_mutation', 'characters', 'interceptor'].map(p => [p, api.permissions?.has ? api.permissions.has(p) : true])), userId: !!userId }));
+    router.add('GET', 'ext/info', async ({ userId }) => ({ version: VERSION, permissions: Object.fromEntries(['generation', 'chats', 'chat_mutation', 'characters', 'interceptor', 'presets'].map(p => [p, api.permissions?.has ? api.permissions.has(p) : true])), userId: !!userId }));
     const disposers = [router.attach(api)];
     const endpoint = createApiEndpoint({ api, forUser, rawChat, log });
     endpoint.publish();
@@ -139,6 +144,7 @@ export function start(api, options = {}) {
     } catch (e) { log(`commands: ${e?.message || e}`); }
 
     return async () => {
+        await autoInsert.dispose();
         for (const d of [offInterceptor, offEnded, offPerm, offCommands, ...offs, ...disposers]) { try { d?.(); } catch { /* ignore */ } }
         for (const def of MACROS) { try { api.unregisterMacro?.(def.name); } catch { /* ignore */ } }
         for (const t of timers) clearTimeout(t);

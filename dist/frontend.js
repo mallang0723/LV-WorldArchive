@@ -188,7 +188,7 @@ function setLauncherVisible(launcher, visible = true) {
 }
 
 // src/adapter/settings-card.js
-function createSettingsCard({ link, doc, setFloatingButtonVisible }) {
+function createSettingsCard({ link, doc, setFloatingButtonVisible, getAutoInsertContext = async () => null }) {
   let alive = true, revision = 0, saved = true;
   let writes = Promise.resolve();
   const card = doc.createElement("div");
@@ -206,6 +206,46 @@ function createSettingsCard({ link, doc, setFloatingButtonVisible }) {
   const status = doc.createElement("p");
   status.setAttribute("role", "status");
   card.append(title, label, hint, status);
+  const autoLabel = doc.createElement("label");
+  const autoInput = doc.createElement("input");
+  autoInput.type = "checkbox";
+  autoInput.checked = true;
+  const autoText = doc.createElement("span");
+  autoText.textContent = "프리셋에 자동으로 넣기";
+  autoLabel.append(autoInput, autoText);
+  const autoNote = doc.createElement("p");
+  autoNote.setAttribute("role", "status");
+  const warning = doc.createElement("p");
+  warning.textContent = "확장을 지우거나 끄기 전에 이 설정을 먼저 끄세요. 꺼진 확장은 자기 블록을 지울 수 없어요.";
+  card.append(autoLabel, autoNote, warning);
+  let autoRevision = 0, autoSaved = true;
+  const setAutoInsertNote = (note) => {
+    if (alive)
+      autoNote.textContent = note || "";
+  };
+  const autoChange = () => {
+    if (!alive)
+      return;
+    const current = ++autoRevision, enabled = autoInput.checked;
+    setAutoInsertNote("저장 중…");
+    writes = writes.then(async () => {
+      try {
+        const autoInsertContext = await getAutoInsertContext();
+        if (!alive)
+          return;
+        const result = await link.call("POST", "ext/settings", { autoInsert: enabled, autoInsertContext });
+        autoSaved = enabled;
+        if (alive && current === autoRevision)
+          setAutoInsertNote(result.autoInsertNote);
+      } catch {
+        if (alive && current === autoRevision) {
+          autoInput.checked = autoSaved;
+          setAutoInsertNote("설정을 저장하지 못했어요. 다시 시도해 주세요.");
+        }
+      }
+    });
+  };
+  autoInput.addEventListener("change", autoChange);
   const apply = (visible) => {
     if (!alive)
       return;
@@ -239,6 +279,10 @@ function createSettingsCard({ link, doc, setFloatingButtonVisible }) {
       saved = settings?.floatingButton !== false;
       apply(saved);
     }
+    if (alive && autoRevision === 0) {
+      autoSaved = settings?.autoInsert !== false;
+      autoInput.checked = autoSaved;
+    }
   }).catch(() => {
     if (alive && revision === 0)
       status.textContent = "설정을 불러오지 못했어요. 다시 열어 주세요.";
@@ -247,11 +291,77 @@ function createSettingsCard({ link, doc, setFloatingButtonVisible }) {
     card,
     ready: loaded,
     idle: () => writes,
+    setAutoInsertNote,
     dispose() {
       alive = false;
       input.removeEventListener("change", change);
+      autoInput.removeEventListener("change", autoChange);
     }
   };
+}
+
+// src/version.js
+var UPSTREAM_VERSION = "0.8.4-beta";
+var VERSION = `${UPSTREAM_VERSION}-lv.4-v1`;
+var IDENTIFIER = "anon_world_lv";
+
+// src/adapter/auto-insert-client.js
+async function readAutoInsertContext(fetchHost = globalThis.fetch) {
+  try {
+    const response = await fetchHost("/api/v1/spindle", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(1e4) });
+    if (!response.ok)
+      return null;
+    const { extensions } = await response.json();
+    if (!Array.isArray(extensions))
+      return null;
+    return {
+      selfEnabled: extensions.some((e) => (e.identifier || e.id) === IDENTIFIER && e.enabled === true),
+      externalEnabled: extensions.some((e) => (e.identifier || e.id) === "memory_autoinject_lv" && e.enabled === true)
+    };
+  } catch {
+    return null;
+  }
+}
+function startAutoInsertChecks({ ctx, link, getContext, setNote, interval = setInterval, cancel = clearInterval }) {
+  let alive = true, pending = null;
+  const check = (reason = "explicit") => {
+    if (!alive)
+      return Promise.resolve();
+    if (pending)
+      return pending;
+    pending = (async () => {
+      try {
+        const autoInsertContext = await getContext();
+        if (!alive)
+          return;
+        const result = await link.call("POST", "ext/auto-insert/check", { autoInsertContext, reason });
+        if (alive)
+          setNote(result.note);
+      } catch {
+        if (alive)
+          setNote("자동 넣기 상태를 확인하지 못했어요. 다음 확인 때 다시 시도합니다.");
+      }
+    })().finally(() => {
+      pending = null;
+    });
+    return pending;
+  };
+  const ready = check();
+  let off;
+  try {
+    off = ctx.state?.subscribe?.("ui.drawer", (state) => {
+      if (state?.open)
+        check();
+    });
+  } catch {}
+  const timer = interval(() => {
+    check("periodic");
+  }, 60000);
+  return { ready, check, dispose() {
+    alive = false;
+    cancel(timer);
+    off?.();
+  } };
 }
 
 // src/generated/screen.generated.js
@@ -2960,13 +3070,16 @@ function setup(ctx, opts = {}) {
       return false;
     }
   };
-  const settings = createSettingsCard({ link, doc, setFloatingButtonVisible: (visible) => setLauncherVisible(launcher(), visible) });
+  const getContext = () => readAutoInsertContext(win.fetch.bind(win));
+  const settings = createSettingsCard({ link, doc, getAutoInsertContext: getContext, setFloatingButtonVisible: (visible) => setLauncherVisible(launcher(), visible) });
+  const autoChecks = startAutoInsertChecks({ ctx, link, getContext, setNote: settings.setAutoInsertNote });
   const offEntries = addEntries({ ctx, open, isOpen, doc, settingsCard: settings.card });
   const off = link.onEvent((msg) => {
     if (msg?.event === "command" && msg.id === "open-world")
       open();
   });
   return () => {
+    autoChecks.dispose();
     settings.dispose();
     try {
       off();
