@@ -1,5 +1,5 @@
 // Independent port feature. Preset access is always scoped to the authenticated channel user.
-import { uid } from './link.js';
+import { newId } from './uuid.js';
 import { readSettings } from './settings.js';
 
 export const INSERTED_PATH = 'world-archive/lv-inserted-blocks.json';
@@ -10,7 +10,7 @@ export const AUTO_NOTES = {
     failed: '일부 프리셋을 처리하지 못했어요. 다음 확인 때 다시 시도합니다.',
 };
 
-export function planBlocks(blocks, ownedIds, enabled, newId = uid) {
+export function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
     const owned = new Set(ownedIds);
     if (!enabled) {
         const next = blocks.filter(b => !(owned.has(b.id) && b.content === '{{world}}'));
@@ -37,7 +37,7 @@ export function planBlocks(blocks, ownedIds, enabled, newId = uid) {
         }
     }
     const block = {
-        id: newId(), name: '🌍 World', content: '{{world}}', role: 'system', enabled: true,
+        id: makeId(), name: '🌍 World', content: '{{world}}', role: 'system', enabled: true,
         position: 'pre_history', depth: 0, marker: null, isLocked: false,
         color: null, injectionTrigger: [], group: null,
     };

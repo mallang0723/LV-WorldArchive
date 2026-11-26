@@ -1,7 +1,7 @@
 # 세계관 설정집 0.8.4-beta (원작 87a4067) → Lumiverse 이식 동등성 표
 
 원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 `87a40676f4072ac480178c77c3915c267af124b4` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
-이식판: `0.8.4-beta-lv.3`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
+이식판: `0.8.4-beta-lv.5-v1`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
 
 ## 맨 위: 없음 · 대역 · 앵커(생성) 변환
 
@@ -43,6 +43,7 @@
 | 입력창 메뉴 「세계관 설정집」 (`registerInputBarAction`) | 누르면 설정집 창을 엶 | ✅ 시험(`tests/entries.test.js`) |
 | 확장 서랍 「설정집」 탭 (`registerDrawerTab`) + 「세계관 설정집 열기」 버튼 | 누르면 설정집 창을 엶 | ✅ 시험 |
 | 서랍 설정 「떠다니는 버튼 표시」 | 기본 ON. OFF는 어댑터의 hidden 및 CSS로만 버튼을 숨김(원작의 주기적 갱신 뒤에도 숨김). 사용자별 확장 저장소에 저장하고 새로고침 없이 즉시 반영. 입력창 메뉴·서랍 열기는 유지. ON은 기억 서재 연동·열린 창의 원작 숨김 규칙을 유지 | ✅ 시험(`tests/settings.test.js`: 기본값·즉시 반영·재시작 복원·사용자 분리·두 진입·저장 실패·빠른 전환) |
+| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v1, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(`tests/auto-insert.test.js` · `tests/settings.test.js` · `tests/uuid.test.js`) |
 | Ctrl+K 「세계관 설정집 열기」 (0.8.3 이후) | 같은 버튼을 누름 | ✅ 브라우저 QA |
 
 ### 앵커(생성) 변환 — 원작 파일은 바이트 그대로, 생성물에서만
@@ -52,6 +53,8 @@
 | 서버 모듈 14개(`lib/*.cjs`, `lib/vendor/{glossary,sentences,storydate}.cjs`) | 모듈마다 함수 하나로 감쌈(사용자마다 별개의 모듈 사본). `process.` → `hostProcess.`(Lumiverse 확장 검사가 `process.env` 글자를 거절), `globalThis` → `hostGlobal`(원작이 `globalThis.__marinaraWorldArchive`에 매다는 것을 사용자별 객체로) | service.cjs에서 7 + 7, 나머지 0 |
 | `lib/vendor/engine.cjs` | 넣지 않음(Marinara 서버 코드를 불러오는 파일). 원작 자신의 `_test.useEngine`으로 `src/adapter/engine.js`를 끼움. 이 파일에서 `parseJsonObject` 함수 하나만 같은 글자 그대로 잘라 씀(앵커로 정확히 1곳) | 1 |
 | `extension/extension.js` | 함수 `runScreen(fetch, localStorage)`의 몸통으로 **글자 그대로** 넣음. 바뀌는 것은 두 매개변수뿐 | 0 (글 안 수정 없음) |
+
+UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화면에는 금지된 UUID 접근이 없습니다. 어댑터 요청 ID 생성만 공통 `newId(ctx)`로 교체하며, 설정 시 받은 컨텍스트의 `ctx.uuid.v4()`를 우선 사용하고 없으면 `crypto.getRandomValues()`로 RFC4122 v4를 만듭니다. 원작 파일과 백엔드 UUID 호출은 유지합니다. `tests/uuid.test.js`와 빌드 검사가 프런트엔드 번들의 직접 접근 재발을 차단합니다.
 
 ### 원작과 다른 동작 (이식으로 생긴 것)
 - 숨김 메시지도 읽음(위 대역 표).

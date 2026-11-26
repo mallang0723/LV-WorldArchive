@@ -9098,7 +9098,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.4-beta";
-var VERSION = `${UPSTREAM_VERSION}-lv.4-v1`;
+var VERSION = "0.8.4-beta-lv.5-v1";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9248,24 +9248,15 @@ function mountSettings(router, storage, autoInsert) {
   });
 }
 
-// src/adapter/link.js
-function uid() {
-  try {
-    const c = globalThis.crypto;
-    if (c && typeof c.randomUUID === "function")
-      return c.randomUUID();
-  } catch {}
-  try {
-    const c = globalThis.crypto;
-    if (c && typeof c.getRandomValues === "function") {
-      const b = c.getRandomValues(new Uint8Array(16));
-      b[6] = b[6] & 15 | 64;
-      b[8] = b[8] & 63 | 128;
-      const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
-      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-    }
-  } catch {}
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`;
+// src/adapter/uuid.js
+function newId(ctx) {
+  if (typeof ctx?.uuid?.v4 === "function")
+    return ctx.uuid.v4();
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = bytes[6] & 15 | 64;
+  bytes[8] = bytes[8] & 63 | 128;
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 // src/adapter/auto-insert.js
@@ -9276,7 +9267,7 @@ var AUTO_NOTES = {
   unavailable: "\uD655\uC7A5 \uC0C1\uD0DC\uB97C \uD655\uC778\uD558\uC9C0 \uBABB\uD574 \uC790\uB3D9 \uB123\uAE30\uB97C \uBCF4\uB958\uD588\uC5B4\uC694.",
   failed: "\uC77C\uBD80 \uD504\uB9AC\uC14B\uC744 \uCC98\uB9AC\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694. \uB2E4\uC74C \uD655\uC778 \uB54C \uB2E4\uC2DC \uC2DC\uB3C4\uD569\uB2C8\uB2E4."
 };
-function planBlocks(blocks, ownedIds, enabled, newId = uid) {
+function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
   const owned = new Set(ownedIds);
   if (!enabled) {
     const next = blocks.filter((b) => !(owned.has(b.id) && b.content === "{{world}}"));
@@ -9308,7 +9299,7 @@ function planBlocks(blocks, ownedIds, enabled, newId = uid) {
     }
   }
   const block = {
-    id: newId(),
+    id: makeId(),
     name: "\uD83C\uDF0D World",
     content: "{{world}}",
     role: "system",

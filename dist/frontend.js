@@ -1,22 +1,15 @@
-// src/adapter/link.js
-function uid() {
-  try {
-    const c = globalThis.crypto;
-    if (c && typeof c.randomUUID === "function")
-      return c.randomUUID();
-  } catch {}
-  try {
-    const c = globalThis.crypto;
-    if (c && typeof c.getRandomValues === "function") {
-      const b = c.getRandomValues(new Uint8Array(16));
-      b[6] = b[6] & 15 | 64;
-      b[8] = b[8] & 63 | 128;
-      const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
-      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-    }
-  } catch {}
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`;
+// src/adapter/uuid.js
+function newId(ctx) {
+  if (typeof ctx?.uuid?.v4 === "function")
+    return ctx.uuid.v4();
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = bytes[6] & 15 | 64;
+  bytes[8] = bytes[8] & 63 | 128;
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+// src/adapter/link.js
 function responseLike(status, data) {
   const text = data === undefined ? "" : JSON.stringify(data);
   const res = { ok: status >= 200 && status < 300, status, statusText: String(status), headers: { get: () => "application/json" }, json: async () => JSON.parse(text || "null"), text: async () => text, clone: () => responseLike(status, data) };
@@ -48,7 +41,7 @@ function createLink(ctx, { timeoutMs = 60000, slowTimeoutMs = 330000, now = () =
   function request(method, path, body, { timeout, signal } = {}) {
     if (!alive)
       return Promise.reject(new Error("확장이 종료됐어요"));
-    const requestId = `${uid()}:${now()}`;
+    const requestId = `${newId(ctx)}:${now()}`;
     return new Promise((resolve, reject) => {
       const limit = timeout ?? (SLOW.test(path) ? slowTimeoutMs : timeoutMs);
       const timer = setTimeout(() => {
@@ -301,8 +294,7 @@ function createSettingsCard({ link, doc, setFloatingButtonVisible, getAutoInsert
 }
 
 // src/version.js
-var UPSTREAM_VERSION = "0.8.4-beta";
-var VERSION = `${UPSTREAM_VERSION}-lv.4-v1`;
+var VERSION = "0.8.4-beta-lv.5-v1";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/auto-insert-client.js
@@ -3094,5 +3086,6 @@ function setup(ctx, opts = {}) {
   };
 }
 export {
+  VERSION,
   setup
 };

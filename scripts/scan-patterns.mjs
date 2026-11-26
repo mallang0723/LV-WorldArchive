@@ -1,3 +1,13 @@
+// Conservative frontend guard: match the host's property/destructuring forms on
+// every receiver, so aliases and comments are covered without alias resolution.
+// Unlike the host, this also rejects matching documentation strings and regexes.
+export const FRONTEND_SCAN = [
+    /(?:\?\.|\.)\s*randomUUID\b/,
+    /\[\s*["'`]randomUUID["'`]\s*\]/,
+    /\b(?:const|let|var)\s*\{[^}]*\brandomUUID\b[^}]*\}\s*=/,
+    /\brandomUUID\b/, // Also catch computed string expressions; no frontend use is needed.
+];
+
 // Lumiverse's static scan of a backend bundle, as regexes (copied from its src/spindle/manager.service.ts).
 export const SCAN = [   // regexes copied from Lumiverse src/spindle/manager.service.ts (detectDangerousBackendCapabilities)
     /(?:from\s*["'`](?:node:)?fs(?:\/promises)?["'`]|require\s*\(\s*["'`](?:node:)?fs(?:\/promises)?["'`]\s*\)|import\s*\(\s*["'`](?:node:)?fs(?:\/promises)?["'`]\s*\))/,
