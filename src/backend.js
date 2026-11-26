@@ -5,6 +5,7 @@
 // for the memory library.
 import { createRouter } from './common/router.js';
 import { createUserInstance } from './adapter/instance.js';
+import { mountSettings } from './adapter/settings.js';
 import { createApiEndpoint, createMemoryLink, roomIdOf } from './adapter/interop.js';
 import { wrapHostError } from './adapter/engine.js';
 import { VERSION, IDENTIFIER } from './version.js';
@@ -46,6 +47,7 @@ export function start(api, options = {}) {
     }
 
     const router = createRouter();
+    mountSettings(router, api.userStorage);
     // The screen's own requests: /api/world-archive/* go to the user's instance (the original's routes), /api/chats/:id is the one
     // Marinara route the screen reads (the room's name).
     router.fallback('world-archive/', async ({ userId, method, path, query, body }) => {

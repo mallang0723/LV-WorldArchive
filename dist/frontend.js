@@ -131,7 +131,7 @@ function createFetch(link) {
 var ENTRY_LABEL = "세계관 설정집";
 var TAB_TITLE = "설정집";
 var ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg>';
-function addEntries({ ctx, open, isOpen = () => false, doc = globalThis.document }) {
+function addEntries({ ctx, open, isOpen = () => false, doc = globalThis.document, settingsCard }) {
   const handles = [], offs = [];
   const press = () => {
     try {
@@ -153,6 +153,8 @@ function addEntries({ ctx, open, isOpen = () => false, doc = globalThis.document
     btn.style.cssText = "padding:8px 12px;border-radius:8px;cursor:pointer";
     btn.addEventListener("click", press);
     card.append(note, btn);
+    if (settingsCard)
+      card.append(settingsCard);
     tab.root.replaceChildren(card);
   } catch {}
   try {
@@ -170,6 +172,84 @@ function addEntries({ ctx, open, isOpen = () => false, doc = globalThis.document
       try {
         h.destroy();
       } catch {}
+    }
+  };
+}
+
+// src/adapter/launcher.js
+function setLauncherVisible(launcher, visible = true) {
+  if (!launcher)
+    return;
+  launcher.hidden = !visible || launcher.getAttribute("aria-expanded") === "true" || launcher.ownerDocument?.documentElement?.dataset.memoryWorldTab === "on";
+  if (visible)
+    launcher.style.removeProperty("display");
+  else
+    launcher.style.setProperty("display", "none", "important");
+}
+
+// src/adapter/settings-card.js
+function createSettingsCard({ link, doc, setFloatingButtonVisible }) {
+  let alive = true, revision = 0, saved = true;
+  let writes = Promise.resolve();
+  const card = doc.createElement("div");
+  const title = doc.createElement("h3");
+  title.textContent = "설정";
+  const label = doc.createElement("label");
+  const input = doc.createElement("input");
+  input.type = "checkbox";
+  input.checked = true;
+  const text = doc.createElement("span");
+  text.textContent = "떠다니는 버튼 표시";
+  label.append(input, text);
+  const hint = doc.createElement("p");
+  hint.textContent = "꺼도 입력창 메뉴의 세계관 설정집과 서랍의 설정집 탭에서 열 수 있어요.";
+  const status = doc.createElement("p");
+  status.setAttribute("role", "status");
+  card.append(title, label, hint, status);
+  const apply = (visible) => {
+    if (!alive)
+      return;
+    input.checked = visible;
+    setFloatingButtonVisible(visible);
+  };
+  const change = () => {
+    if (!alive)
+      return;
+    const current = ++revision, visible = input.checked;
+    apply(visible);
+    status.textContent = "저장 중…";
+    writes = writes.then(async () => {
+      try {
+        await link.call("POST", "ext/settings", { floatingButton: visible });
+        saved = visible;
+        if (alive && current === revision)
+          status.textContent = "";
+      } catch {
+        if (alive && current === revision) {
+          apply(saved);
+          status.textContent = "설정을 저장하지 못했어요. 다시 시도해 주세요.";
+        }
+      }
+    });
+  };
+  input.addEventListener("change", change);
+  apply(true);
+  const loaded = link.call("GET", "ext/settings").then((settings) => {
+    if (revision === 0) {
+      saved = settings?.floatingButton !== false;
+      apply(saved);
+    }
+  }).catch(() => {
+    if (alive && revision === 0)
+      status.textContent = "설정을 불러오지 못했어요. 다시 열어 주세요.";
+  });
+  return {
+    card,
+    ready: loaded,
+    idle: () => writes,
+    dispose() {
+      alive = false;
+      input.removeEventListener("change", change);
     }
   };
 }
@@ -2880,12 +2960,14 @@ function setup(ctx, opts = {}) {
       return false;
     }
   };
-  const offEntries = addEntries({ ctx, open, isOpen, doc });
+  const settings = createSettingsCard({ link, doc, setFloatingButtonVisible: (visible) => setLauncherVisible(launcher(), visible) });
+  const offEntries = addEntries({ ctx, open, isOpen, doc, settingsCard: settings.card });
   const off = link.onEvent((msg) => {
     if (msg?.event === "command" && msg.id === "open-world")
       open();
   });
   return () => {
+    settings.dispose();
     try {
       off();
     } catch {}

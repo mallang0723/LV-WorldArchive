@@ -9098,7 +9098,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.4-beta";
-var VERSION = `${UPSTREAM_VERSION}-lv.2-v1`;
+var VERSION = `${UPSTREAM_VERSION}-lv.3-v1`;
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9219,6 +9219,26 @@ function createUserInstance({ api, userId, log = () => {}, debounceMs, memory = 
     api: () => ({ roomEntities: (c) => svc.roomEntities(c), lookup: (c, n) => svc.lookup(c, n), suggest: (c, i, by) => svc.suggest(c, i, by), names: (c) => svc.names(c), roomRelations: (c) => svc.roomRelations(c), entity: (c, id) => svc.entity(c, id) }),
     dispose() {}
   };
+}
+
+// src/adapter/settings.js
+var SETTINGS_PATH = "world-archive/lv-settings.json";
+function mountSettings(router, storage) {
+  const read = async (userId) => {
+    if (!await storage.exists(SETTINGS_PATH, userId))
+      return { floatingButton: true };
+    const saved = JSON.parse(await storage.read(SETTINGS_PATH, userId));
+    return { floatingButton: saved?.floatingButton !== false };
+  };
+  router.add("GET", "ext/settings", ({ userId }) => read(userId));
+  router.add("POST", "ext/settings", async ({ userId, body }) => {
+    if (typeof body?.floatingButton !== "boolean") {
+      throw Object.assign(new Error("\uBC84\uD2BC \uD45C\uC2DC \uC124\uC815\uC740 \uCF1C\uAE30 \uB610\uB294 \uB044\uAE30\uC5EC\uC57C \uD569\uB2C8\uB2E4."), { status: 400 });
+    }
+    const settings = { floatingButton: body.floatingButton };
+    await storage.write(SETTINGS_PATH, JSON.stringify(settings), userId);
+    return { settings };
+  });
 }
 
 // src/adapter/interop.js
@@ -9394,6 +9414,7 @@ function start(api, options = {}) {
     return c;
   }
   const router = createRouter();
+  mountSettings(router, api.userStorage);
   router.fallback("world-archive/", async ({ userId, method, path, query, body }) => {
     const room = roomIdOf(path);
     if (room != null)
