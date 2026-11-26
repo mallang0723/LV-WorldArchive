@@ -2974,7 +2974,7 @@ function setup(ctx, opts = {}) {
   };
 }
 // src/version.js
-var VERSION = "0.8.4-beta-lv.4-v1";
+var VERSION = "0.8.4-beta-lv.4";
 export {
   VERSION,
   setup

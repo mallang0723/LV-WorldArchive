@@ -9098,7 +9098,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.4-beta";
-var VERSION = "0.8.4-beta-lv.4-v1";
+var VERSION = "0.8.4-beta-lv.4";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
