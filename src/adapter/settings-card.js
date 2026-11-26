@@ -13,7 +13,7 @@ export function createSettingsCard({ link, doc, setFloatingButtonVisible, getAut
     text.textContent = '떠다니는 버튼 표시';
     label.append(input, text);
     const hint = doc.createElement('p');
-    hint.textContent = '꺼도 입력창 메뉴의 세계관 설정집과 서랍의 설정집 탭에서 열 수 있어요.';
+    hint.textContent = '꺼도 입력창 메뉴의 세계관 설정집과 서랍의 설정집 탭에서 열 수 있어요. 기억 서재와 함께 쓰면 이 버튼은 기억 서재 쪽(세계관 칸)으로 합쳐져서 설정과 상관없이 보이지 않아요.';
     const status = doc.createElement('p');
     status.setAttribute('role', 'status');
     card.append(title, label, hint, status);
