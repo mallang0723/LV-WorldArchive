@@ -10,12 +10,27 @@ export const AUTO_NOTES = {
     failed: '일부 프리셋을 처리하지 못했어요. 다음 확인 때 다시 시도합니다.',
 };
 
+// LoomBuilder.inferGroupAtIndex: explicit null is root; legacy blocks without
+// group inherit the preceding category (as in the built-in Default preset).
+function groupAtIndex(blocks, index) {
+    const neighbor = blocks[index];
+    if (!neighbor || neighbor.marker === 'category') return null;
+    if (neighbor.group !== undefined) return neighbor.group;
+    for (let i = index - 1; i >= 0; i--) {
+        if (blocks[i].marker === 'category') return blocks[i].id;
+    }
+    return null;
+}
+
 export function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
     const owned = new Set(ownedIds);
     if (!enabled) {
         const next = blocks.filter(b => !(owned.has(b.id) && b.content === '{{world}}'));
         return next.length === blocks.length ? null : { blocks: next };
     }
+    // Respect blocks the user disabled or edited, including disabled categories.
+    // Only the broader "macro elsewhere" check below depends on activation.
+    if (blocks.some(b => owned.has(b.id) || b.content === '{{world}}')) return null;
     const categories = new Map(blocks.filter(b => b.marker === 'category').map(b => [b.id, b]));
     let category = null;
     const active = [];
@@ -39,7 +54,7 @@ export function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
     const block = {
         id: makeId(), name: '🌍 World', content: '{{world}}', role: 'system', enabled: true,
         position: 'pre_history', depth: 0, marker: null, isLocked: false,
-        color: null, injectionTrigger: [], group: null,
+        color: null, injectionTrigger: [], group: groupAtIndex(blocks, Math.min(index, blocks.length - 1)),
     };
     return { blocks: [...blocks.slice(0, index), block, ...blocks.slice(index)], inserted: block.id };
 }

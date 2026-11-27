@@ -22,19 +22,70 @@ test('placement: above history, end of leading system run, or very top', () => {
     assert.equal(world.name, '🌍 World'); assert.equal(world.content, '{{world}}');
 });
 
-test('enabled memory takes priority; disabled blocks and categories count as absent', () => {
+test('placement inherits Chat History grouping in legacy and explicit Default-like presets', () => {
+    for (const group of [undefined, 'persona']) {
+        const blocks = [
+            block('system'),
+            block('persona', { name: 'Persona and scenario', marker: 'category' }),
+            block('scenario', { group }),
+            block('history', { name: 'Chat History', marker: 'chat_history', group }),
+            block('examples', { name: 'Example Messages', group }),
+            block('narrative', { marker: 'category' }),
+        ];
+        const result = insert(blocks);
+        assert.deepEqual(order(result), ['system', 'persona', 'scenario', 'new', 'history', 'examples', 'narrative']);
+        assert.equal(result[3].group, 'persona');
+        assert.deepEqual(result.filter(b => b.id !== 'new'), blocks);
+    }
+});
+
+test('placement inherits adjacent groups for memory, fallback and append, preserving explicit root', () => {
+    const category = block('c', { marker: 'category' });
+    const cases = [
+        [[category, block('m', { name: '📚 Memory', content: '{{memory_ledger}}', group: 'c' }), block('h', { marker: 'chat_history' })], 'c'],
+        [[category, block('a', { group: undefined }), block('u', { role: 'user', group: undefined })], 'c'],
+        [[category, block('a', { group: 'c' })], 'c'],
+        [[category, block('a', { group: undefined })], 'c'],
+        [[block('u', { role: 'user', group: 'c' }), category], 'c'],
+        [[category, block('h', { marker: 'chat_history', group: null })], null],
+        [[block('a'), category, block('u', { role: 'user', group: 'c' })], null],
+        [[], null],
+    ];
+    for (const [blocks, expected] of cases) {
+        assert.equal(insert(blocks).find(b => b.id === 'new').group, expected);
+    }
+});
+
+test('enabled memory takes priority; disabled blocks and categories are not placement anchors', () => {
     const memory = block('m', { name: '📚 Memory', content: '{{memory_ledger}}' });
     const history = block('h', { marker: 'chat_history' });
     assert.deepEqual(order(insert([block('a'), memory, history])), ['a', 'new', 'm', 'h']);
     assert.deepEqual(order(insert([block('a'), { ...memory, enabled: false }, history])), ['a', 'm', 'new', 'h']);
     const cat = block('c', { marker: 'category', enabled: false });
-    const hiddenMacro = block('w', { group: 'c', content: '{{world}}' });
+    const hiddenMacro = block('w', { group: 'c', content: 'prefix {{world}} suffix' });
     assert.deepEqual(order(insert([cat, hiddenMacro, { ...memory, group: 'c' }, history])), ['c', 'w', 'm', 'new', 'h']);
     assert.deepEqual(order(insert([block('u', { enabled: false, role: 'user' }), block('a')])), ['u', 'a', 'new']);
     assert.deepEqual(order(insert([block('a'), { ...history, enabled: false }, block('u', { role: 'user' })])), ['a', 'new', 'h', 'u']);
-    // Explicitly ungrouped World remains active after a disabled category, including subsequent checks.
+    // An inserted block remains present on subsequent checks.
     const result = insert([cat, hiddenMacro]);
     assert.equal(planBlocks(result, ['new'], true), null);
+});
+
+test('tracked IDs and exact macro blocks count as present regardless of activation', () => {
+    for (const enabled of [true, false]) {
+        for (const content of ['{{world}}', 'user edited content']) {
+            assert.equal(planBlocks([block('ours', { content, enabled })], ['ours'], true), null);
+        }
+        assert.equal(planBlocks([block('manual', { content: '{{world}}', enabled })], [], true), null);
+    }
+    assert.equal(planBlocks([
+        block('c', { marker: 'category', enabled: false }),
+        block('manual', { content: '{{world}}', group: 'c' }),
+    ], [], true), null);
+    for (const content of ['prefix {{world}} suffix', '{{세계}}']) {
+        assert.ok(planBlocks([block('manual', { content, enabled: false })], [], true));
+    }
+    assert.ok(planBlocks([], ['missing'], true));
 });
 
 test('any enabled macro skips insertion; moving an inserted block never moves it back', () => {
@@ -123,6 +174,30 @@ test('durable ownership survives restart, move and OFF; manual and edited blocks
     t.f.files.set(`u1:${SETTINGS_PATH}`, JSON.stringify({ autoInsert: false }));
     await restarted.check('u1', { ...context, externalEnabled: true });
     assert.equal(t.writes.length, 1);
+    await restarted.check('u1', context);
+    assert.deepEqual(order(row.prompt_order), ['h', 'manual']);
+    await restarted.dispose();
+});
+
+test('disabled inserted block survives restart and repeated checks without duplicates; OFF still removes it', async () => {
+    const t = fixture([preset('p', [block('h', { marker: 'chat_history' })])]);
+    const service = t.make();
+    await service.check('u1', context);
+    await service.dispose();
+    const row = t.data.get('u1')[0], ours = row.prompt_order[0];
+    ours.enabled = false;
+    row.cache_revision++;
+    const snapshot = structuredClone(row.prompt_order);
+    const journal = t.f.files.get(`u1:${INSERTED_PATH}`);
+    const restarted = t.make();
+    await restarted.check('u1', context);
+    t.setTime(60_000);
+    await restarted.check('u1', context, 'periodic');
+    assert.equal(t.writes.length, 1);
+    assert.deepEqual(row.prompt_order, snapshot);
+    assert.equal(t.f.files.get(`u1:${INSERTED_PATH}`), journal);
+    row.prompt_order.push(block('manual', { content: '{{world}}', enabled: false }));
+    t.f.files.set(`u1:${SETTINGS_PATH}`, JSON.stringify({ autoInsert: false }));
     await restarted.check('u1', context);
     assert.deepEqual(order(row.prompt_order), ['h', 'manual']);
     await restarted.dispose();
