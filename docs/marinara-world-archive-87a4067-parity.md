@@ -1,7 +1,7 @@
 # 세계관 설정집 0.8.4-beta (원작 87a4067) → Lumiverse 이식 동등성 표
 
 원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 `87a40676f4072ac480178c77c3915c267af124b4` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
-이식판: `0.8.4-beta-lv.5-v4`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
+이식판: `0.8.4-beta-lv.5-v5`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
 
 ## 맨 위: 없음 · 대역 · 앵커(생성) 변환
 
@@ -43,7 +43,7 @@
 | 입력창 메뉴 「세계관 설정집」 (`registerInputBarAction`) | 누르면 설정집 창을 엶 | ✅ 시험(`tests/entries.test.js`) |
 | 확장 서랍 「설정집」 탭 (`registerDrawerTab`) + 「세계관 설정집 열기」 버튼 | 누르면 설정집 창을 엶 | ✅ 시험 |
 | 서랍 설정 「떠다니는 버튼 표시」 | 기본 ON. OFF는 어댑터의 hidden 및 CSS로만 버튼을 숨김(원작의 주기적 갱신 뒤에도 숨김). 사용자별 확장 저장소에 저장하고 새로고침 없이 즉시 반영. 입력창 메뉴·서랍 열기는 유지. ON은 기억 서재 연동·열린 창의 원작 숨김 규칙을 유지 | ✅ 시험(`tests/settings.test.js`: 기본값·즉시 반영·재시작 복원·사용자 분리·두 진입·저장 실패·빠른 전환) |
-| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v4, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 앵커 이웃의 그룹을 상속하되 라디오 카테고리는 경계 밖에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(`tests/auto-insert.test.js` · `tests/settings.test.js` · `tests/uuid.test.js`) |
+| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v5, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 삽입 위치 앞 category 표지로 그룹을 정하고 연속 radio 표지를 거슬러 일반·checkbox 분류 또는 맨 위에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(`tests/auto-insert.test.js` · `tests/settings.test.js` · `tests/uuid.test.js`) |
 | Ctrl+K 「세계관 설정집 열기」 (0.8.3 이후) | 같은 버튼을 누름 | ✅ 브라우저 QA |
 
 ### 앵커(생성) 변환 — 원작 파일은 바이트 그대로, 생성물에서만
@@ -54,7 +54,7 @@
 | `lib/vendor/engine.cjs` | 넣지 않음(Marinara 서버 코드를 불러오는 파일). 원작 자신의 `_test.useEngine`으로 `src/adapter/engine.js`를 끼움. 이 파일에서 `parseJsonObject` 함수 하나만 같은 글자 그대로 잘라 씀(앵커로 정확히 1곳) | 1 |
 | `extension/extension.js` | 함수 `runScreen(fetch, localStorage)`로 감싸고 아래 표시 문구 앵커만 치환. 안내·라벨·title·aria-label·미리보기 제목 및 기억 서재 내 세계관 요약 포함. 동작과 한글 매크로 인터셉터는 유지 | 13종, 14곳 |
 
-#### 화면 문구 패치 목록 (0.8.4-beta-lv.5-v4)
+#### 화면 문구 패치 목록 (0.8.4-beta-lv.5-v5)
 각 앵커의 원문 출현 횟수가 아래 값과 다르면 생성·빌드를 중단합니다. 주석은 유지하며, `tests/original.test.js`는 치환을 되돌리면 원문과 바이트가 같음을 확인합니다. `tests/screen-text.test.js`는 생성 화면과 모든 프런트엔드 번들의 비주석 문구 및 접근성 속성에서 한글 매크로가 남지 않는지 검사합니다. 등록 매크로 설명도 영문 이름을 사용합니다. 이 저장소가 등록하는 매크로는 `world` · `world_looks`이며 기억 서재 자체의 매크로·화면은 별도 확장 소스입니다.
 
 | 원문 앵커 | 생성 화면 | 횟수 |
@@ -62,7 +62,7 @@
 | `프리셋에 <b>{{세계}}</b>` | `프리셋에 <b>{{world}}</b>` | 2 |
 | `프리셋의 {{세계}} 자리에` | `프리셋의 {{world}} 자리에` | 1 |
 | `삽화용 외형 · {{세계외형}}</h2>` | `삽화용 외형 · {{world_looks}}</h2>` | 1 |
-| `<b>{{세계외형}}</b>(또는 {{world_looks}})` | `<b>{{world_looks}}</b>` | 1 |
+| `<b>{{세계외형}}</b>(또는 {{world_looks}})을 넣으면` | `<b>{{world_looks}}</b>를 넣으면` | 1 |
 | `title="켜면 {{세계}}에` | `title="켜면 {{world}}에` | 1 |
 | `설정집에는 두고 {{세계}}에는` | `설정집에는 두고 {{world}}에는` | 1 |
 | `for="w-budget">{{세계}}에` | `for="w-budget">{{world}}에` | 1 |

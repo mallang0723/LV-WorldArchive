@@ -12,7 +12,7 @@ export const SCREEN_TEXT_PATCHES = [
     ['프리셋에 <b>{{세계}}</b>', '프리셋에 <b>{{world}}</b>', 2],
     ['프리셋의 {{세계}} 자리에', '프리셋의 {{world}} 자리에', 1],
     ['삽화용 외형 · {{세계외형}}</h2>', '삽화용 외형 · {{world_looks}}</h2>', 1],
-    ['<b>{{세계외형}}</b>(또는 {{world_looks}})', '<b>{{world_looks}}</b>', 1],
+    ['<b>{{세계외형}}</b>(또는 {{world_looks}})을 넣으면', '<b>{{world_looks}}</b>를 넣으면', 1],
     ['title="켜면 {{세계}}에', 'title="켜면 {{world}}에', 1],
     ['설정집에는 두고 {{세계}}에는', '설정집에는 두고 {{world}}에는', 1],
     ['for="w-budget">{{세계}}에', 'for="w-budget">{{world}}에', 1],

@@ -3,7 +3,7 @@
 > **비공식 Lumiverse 이식판 · 원작 tlsiddl · 개인용 비공개**
 > - 원작: 세계관 설정집 / marinara-world-archive — 작성자 [tlsiddl](https://github.com/tlsiddl) — https://github.com/tlsiddl/marinara-world-archive (커밋 `87a4067`, 판 0.8.4-beta)
 > - 원작에 라이선스 표기가 없어 **공개·재배포하지 않는 개인용 이식**입니다. 원작에 대한 소유권을 주장하지 않으며, 원작자 · Lumiverse · Marinara와 관계가 없습니다. 이 저장소에는 라이선스 파일을 두지 않습니다.
-> - 판: `0.8.4-beta-lv.5-v4`
+> - 판: `0.8.4-beta-lv.5-v5`
 
 롤플레이 대화를 읽어 **인물 · 장소 · 집단 · 규칙 · 시스템 · 일정**을 근거 문장과 함께 정리하고, 프롬프트의 `{{world}}` 자리에 넣어 주는 확장입니다. 화면 · 서버 모듈은 원작을 **바이트 그대로** 가져와(`vendor/upstream/`) 쓰고, Lumiverse와 다른 부분만 `src/adapter/`가 메웁니다. 무엇이 없고 무엇이 대역인지는 [docs/marinara-world-archive-87a4067-parity.md](docs/marinara-world-archive-87a4067-parity.md) 맨 위에 있습니다.
 
@@ -40,6 +40,8 @@ Lumiverse의 설치 API는 `https://` 주소만 받고, 이 저장소는 비공�
 3. 소유자(관리자) 계정으로 `POST /api/v1/spindle/import-local`(본문 없음)을 불러 가져옵니다. 이후 켜고 권한을 허용하는 것은 위 「쓰는 법」 1번과 같습니다.
 
 ## 바뀐 점 (CHANGELOG)
+
+- **0.8.4-beta-lv.5-v5** (미출시) — 앞선 category 표지를 기준으로 연속 radio 분류를 벗어나 삽입하고 기존 활성 상태를 보존합니다. 호스트 조립 정규화 회귀 시험과 외형 안내 조사 수정을 반영했습니다.
 
 - **0.8.4-beta-lv.5-v4** (미출시) — 설정집과 기억 서재 내 세계관 화면의 매크로 안내를 `{{world}}` · `{{world_looks}}`로 통일했습니다. 생성 시 문구 앵커만 치환하며 원본 바이트와 기존 한글 매크로 인터셉터 호환은 유지합니다.
 

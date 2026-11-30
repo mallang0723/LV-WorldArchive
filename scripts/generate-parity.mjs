@@ -66,7 +66,7 @@ export function generateParity() {
 | 입력창 메뉴 「세계관 설정집」 (\`registerInputBarAction\`) | 누르면 설정집 창을 엶 | ✅ 시험(\`tests/entries.test.js\`) |
 | 확장 서랍 「설정집」 탭 (\`registerDrawerTab\`) + 「세계관 설정집 열기」 버튼 | 누르면 설정집 창을 엶 | ✅ 시험 |
 | 서랍 설정 「떠다니는 버튼 표시」 | 기본 ON. OFF는 어댑터의 hidden 및 CSS로만 버튼을 숨김(원작의 주기적 갱신 뒤에도 숨김). 사용자별 확장 저장소에 저장하고 새로고침 없이 즉시 반영. 입력창 메뉴·서랍 열기는 유지. ON은 기억 서재 연동·열린 창의 원작 숨김 규칙을 유지 | ✅ 시험(\`tests/settings.test.js\`: 기본값·즉시 반영·재시작 복원·사용자 분리·두 진입·저장 실패·빠른 전환) |
-| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v4, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 앵커 이웃의 그룹을 상속하되 라디오 카테고리는 경계 밖에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(\`tests/auto-insert.test.js\` · \`tests/settings.test.js\` · \`tests/uuid.test.js\`) |
+| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v5, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 삽입 위치 앞 category 표지로 그룹을 정하고 연속 radio 표지를 거슬러 일반·checkbox 분류 또는 맨 위에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(\`tests/auto-insert.test.js\` · \`tests/settings.test.js\` · \`tests/uuid.test.js\`) |
 | Ctrl+K 「세계관 설정집 열기」 (0.8.3 이후) | 같은 버튼을 누름 | ✅ 브라우저 QA |
 
 ### 앵커(생성) 변환 — 원작 파일은 바이트 그대로, 생성물에서만
@@ -77,7 +77,7 @@ export function generateParity() {
 | \`lib/vendor/engine.cjs\` | 넣지 않음(Marinara 서버 코드를 불러오는 파일). 원작 자신의 \`_test.useEngine\`으로 \`src/adapter/engine.js\`를 끼움. 이 파일에서 \`parseJsonObject\` 함수 하나만 같은 글자 그대로 잘라 씀(앵커로 정확히 1곳) | 1 |
 | \`extension/extension.js\` | 함수 \`runScreen(fetch, localStorage)\`로 감싸고 아래 표시 문구 앵커만 치환. 안내·라벨·title·aria-label·미리보기 제목 및 기억 서재 내 세계관 요약 포함. 동작과 한글 매크로 인터셉터는 유지 | 13종, 14곳 |
 
-#### 화면 문구 패치 목록 (0.8.4-beta-lv.5-v4)
+#### 화면 문구 패치 목록 (0.8.4-beta-lv.5-v5)
 각 앵커의 원문 출현 횟수가 아래 값과 다르면 생성·빌드를 중단합니다. 주석은 유지하며, \`tests/original.test.js\`는 치환을 되돌리면 원문과 바이트가 같음을 확인합니다. \`tests/screen-text.test.js\`는 생성 화면과 모든 프런트엔드 번들의 비주석 문구 및 접근성 속성에서 한글 매크로가 남지 않는지 검사합니다. 등록 매크로 설명도 영문 이름을 사용합니다. 이 저장소가 등록하는 매크로는 \`world\` · \`world_looks\`이며 기억 서재 자체의 매크로·화면은 별도 확장 소스입니다.
 
 | 원문 앵커 | 생성 화면 | 횟수 |

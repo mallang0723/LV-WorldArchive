@@ -10,33 +10,17 @@ export const AUTO_NOTES = {
     failed: '일부 프리셋을 처리하지 못했어요. 다음 확인 때 다시 시도합니다.',
 };
 
-// LoomBuilder.inferGroupAtIndex: explicit null is root; legacy blocks without
-// group inherit the preceding category (as in the built-in Default preset).
-function groupAtIndex(blocks, index) {
-    const neighbor = blocks[index];
-    if (!neighbor || neighbor.marker === 'category') return null;
-    if (neighbor.group !== undefined) return neighbor.group;
+// Assembly assigns categories by position and ignores group fields.
+// Move above every preceding radio marker; never use its trailing boundary.
+function placementOutsideRadio(blocks, index) {
+    const requestedIndex = index;
     for (let i = index - 1; i >= 0; i--) {
-        if (blocks[i].marker === 'category') return blocks[i].id;
+        const category = blocks[i];
+        if (category.marker !== 'category') continue;
+        if (category.categoryMode !== 'radio') return { index, group: category.id };
+        index = i;
     }
-    return null;
-}
-
-function outsideRadioGroup(blocks, index, group, aboveAnchor) {
-    const start = blocks.findIndex(b => b.id === group && b.marker === 'category' && b.categoryMode === 'radio');
-    if (start === -1) return { index, group };
-    let first = start, end = start + 1, category = null;
-    blocks.forEach((b, i) => {
-        if (b.marker === 'category') category = b.id;
-        else if ((b.group === undefined ? category : b.group) === group) {
-            first = Math.min(first, i);
-            end = Math.max(end, i + 1);
-        }
-    });
-    // Preserve "above anchor"; otherwise choose the closest group boundary.
-    // Loom normalizes explicit null as root. Never add a second radio choice
-    // or normalize existing blocks here: that could disable Chat History.
-    return { index: aboveAnchor || index - first <= end - index ? first : end, group: null };
+    return { index: index === requestedIndex ? index : 0, group: null };
 }
 
 export function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
@@ -68,7 +52,7 @@ export function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
             index = entry.index + 1;
         }
     }
-    const placement = outsideRadioGroup(blocks, index, groupAtIndex(blocks, Math.min(index, blocks.length - 1)), !!target);
+    const placement = placementOutsideRadio(blocks, index);
     index = placement.index;
     const block = {
         id: makeId(), name: '🌍 World', content: '{{world}}', role: 'system', enabled: true,

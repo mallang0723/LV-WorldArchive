@@ -5,11 +5,24 @@ import { readAutoInsertContext, startAutoInsertChecks } from '../src/adapter/aut
 import { SETTINGS_PATH } from '../src/adapter/settings.js';
 import { start } from '../src/backend.js';
 import { fake } from './fake.js';
+import { normalizeCategoryBlockStates } from './helpers/host-category-normalization.js';
 
 const context = { selfEnabled: true, externalEnabled: false };
 const block = (id, extra = {}) => ({ id, name: id, content: '', role: 'system', enabled: true, marker: null, group: null, ...extra });
 const preset = (id, blocks = []) => ({ id, provider: 'loom', engine: 'custom', cache_revision: 1, prompt_order: blocks, metadata: { keep: true }, parameters: { temperature: 0.8 } });
-const insert = blocks => planBlocks(blocks, [], true, () => 'new').blocks;
+const insert = blocks => {
+    const before = structuredClone(blocks);
+    const result = planBlocks(blocks, [], true, () => 'new').blocks;
+    assert.deepEqual(blocks, before, 'planning leaves its input untouched');
+    assert.deepEqual(result.filter(b => b.id !== 'new'), before, 'saved existing blocks stay unchanged');
+    const baseline = structuredClone(before);
+    const assembled = structuredClone(result);
+    normalizeCategoryBlockStates(baseline);
+    normalizeCategoryBlockStates(assembled);
+    assert.equal(assembled.find(b => b.id === 'new').enabled, true, 'NEW remains enabled after assembly');
+    assert.deepEqual(assembled.filter(b => b.id !== 'new'), baseline, 'assembly preserves existing radio selections');
+    return result;
+};
 const order = blocks => blocks.map(b => b.id);
 
 test('placement: above history, end of leading system run, or very top', () => {
@@ -39,15 +52,15 @@ test('placement inherits Chat History grouping in legacy and explicit Default-li
     }
 });
 
-test('placement inherits adjacent groups for memory, fallback and append, preserving explicit root', () => {
+test('placement assigns groups by the preceding category for memory, fallback and append', () => {
     const category = block('c', { marker: 'category' });
     const cases = [
         [[category, block('m', { name: '📚 Memory', content: '{{memory_ledger}}', group: 'c' }), block('h', { marker: 'chat_history' })], 'c'],
         [[category, block('a', { group: undefined }), block('u', { role: 'user', group: undefined })], 'c'],
         [[category, block('a', { group: 'c' })], 'c'],
         [[category, block('a', { group: undefined })], 'c'],
-        [[block('u', { role: 'user', group: 'c' }), category], 'c'],
-        [[category, block('h', { marker: 'chat_history', group: null })], null],
+        [[block('u', { role: 'user', group: 'c' }), category], null],
+        [[category, block('h', { marker: 'chat_history', group: null })], 'c'],
         [[block('a'), category, block('u', { role: 'user', group: 'c' })], null],
         [[], null],
     ];
@@ -323,18 +336,18 @@ test('radio history anchor: insert before the group without changing any existin
         Object.freeze(blocks);
         const result = insert(blocks);
         assert.deepEqual(result.map(b => b.id), ['context', 'system', 'new', 'radio', 'choice', 'history', 'other', 'next']);
-        assert.equal(result[2].group, null);
+        assert.equal(result[2].group, 'context');
         assert.equal(result[2].enabled, true);
         assert.equal(result.find(b => b.id === 'history').enabled, true);
         assert.deepEqual(result.filter(b => b.id !== 'new'), before);
     }
 });
 
-test('radio fallback uses the nearest boundary, including append and empty categories', () => {
+test('radio fallback moves above the category, including append and empty categories', () => {
     const radio = block('radio', { marker: 'category', categoryMode: 'radio' });
     for (const [blocks, expected] of [
-        [[radio, block('s', { group: 'radio' })], ['radio', 's', 'new']],
-        [[radio, block('s', { group: 'radio' }), block('off', { group: 'radio', enabled: false })], ['radio', 's', 'off', 'new']],
+        [[radio, block('s', { group: 'radio' })], ['new', 'radio', 's']],
+        [[radio, block('s', { group: 'radio' }), block('off', { group: 'radio', enabled: false })], ['new', 'radio', 's', 'off']],
         [[radio, block('s', { group: 'radio' }), ...['x', 'y', 'z'].map(id => block(id, { group: 'radio', enabled: false }))], ['new', 'radio', 's', 'x', 'y', 'z']],
     ]) {
         const before = structuredClone(blocks);
@@ -349,9 +362,9 @@ test('radio fallback uses the nearest boundary, including append and empty categ
     assert.equal(result.find(b => b.id === 'new').group, null);
 });
 
-test('non-radio categories and explicitly ungrouped history retain their placement', () => {
-    for (const categoryMode of [null, 'checkbox', 'radio']) {
-        const group = categoryMode === 'radio' ? null : 'category';
+test('non-radio categories retain history placement regardless of explicit groups', () => {
+    for (const categoryMode of [undefined, null, 'checkbox']) {
+        const group = 'category';
         const blocks = [block('category', { marker: 'category', categoryMode }), block('history', { marker: 'chat_history', group })];
         const before = structuredClone(blocks);
         const result = insert(blocks);
@@ -372,4 +385,61 @@ test('Memory anchor in a radio category also stays intact and enabled', () => {
     assert.equal(result[0].group, null);
     assert.equal(result[0].enabled, true);
     assert.deepEqual(result.slice(1), before);
+});
+
+
+test('R-A: cross consecutive radio markers until a normal category or index zero', () => {
+    for (const categoryMode of [undefined, null, 'checkbox', 'radio']) {
+        for (const group of [undefined, null, 'r2', 'incorrect']) {
+            const prefix = [block('root'), block('r1', { marker: 'category', categoryMode }), block('selected')];
+            const blocks = [...prefix, block('r2', { marker: 'category', categoryMode: 'radio' }),
+                block('off', { enabled: false }), block('h', { marker: 'chat_history', group })];
+            blocks.forEach(Object.freeze);
+            Object.freeze(blocks);
+            const next = insert(blocks);
+            const index = categoryMode === 'radio' ? 0 : 3;
+            assert.equal(next[index].id, 'new');
+            assert.equal(next[index].group, categoryMode === 'radio' ? null : 'r1');
+            const assembled = structuredClone(next);
+            normalizeCategoryBlockStates(assembled);
+            for (const id of ['new', 'selected', 'h']) assert.equal(assembled.find(b => b.id === id).enabled, true);
+            // Deletion still reinserts at the same safe position on the next check.
+            const deleted = next.filter(b => b.id !== 'new');
+            assert.deepEqual(planBlocks(deleted, ['new'], true, () => 'new').blocks, next);
+        }
+    }
+});
+
+test('R-B: radio tails and next-category boundaries never become insertion exits', () => {
+    for (const group of [undefined, null, 'r', 'incorrect']) {
+        const radio = block('r', { marker: 'category', categoryMode: 'radio' });
+        for (const tail of [
+            [block('s', { group }), block('u', { group, role: 'user', enabled: false })],
+            [block('s', { group }), block('t', { group })],
+            [block('s', { group }), block('t', { group }), block('n', { marker: 'category' }), block('u', { role: 'user' })],
+            [block('s', { group }), block('u', { group, role: 'user' })],
+            [],
+        ]) {
+            const blocks = [radio, ...tail];
+            const next = insert(blocks);
+            assert.deepEqual(order(next), ['new', ...order(blocks)]);
+            assert.equal(next[0].group, null);
+            const assembled = structuredClone(next);
+            normalizeCategoryBlockStates(assembled);
+            assert.equal(assembled[0].enabled, true);
+            if (tail.length) assert.equal(assembled.find(b => b.id === 's').enabled, true);
+        }
+    }
+});
+
+test('normal and checkbox history ignores stale group fields and keeps existing enabled blocks', () => {
+    for (const categoryMode of [undefined, null, 'checkbox']) {
+        for (const group of [undefined, null, 'c', 'incorrect']) {
+            const blocks = [block('c', { marker: 'category', categoryMode }), block('s'),
+                block('h', { marker: 'chat_history', group }), block('off', { enabled: false })];
+            const next = insert(blocks);
+            assert.deepEqual(order(next), ['c', 's', 'new', 'h', 'off']);
+            assert.equal(next[2].group, 'c');
+        }
+    }
 });
