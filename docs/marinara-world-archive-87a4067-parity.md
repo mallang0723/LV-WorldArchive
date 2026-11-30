@@ -1,7 +1,7 @@
 # 세계관 설정집 0.8.4-beta (원작 87a4067) → Lumiverse 이식 동등성 표
 
 원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 `87a40676f4072ac480178c77c3915c267af124b4` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
-이식판: `0.8.4-beta-lv.5-v3`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
+이식판: `0.8.4-beta-lv.5-v4`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
 
 ## 맨 위: 없음 · 대역 · 앵커(생성) 변환
 
@@ -43,7 +43,7 @@
 | 입력창 메뉴 「세계관 설정집」 (`registerInputBarAction`) | 누르면 설정집 창을 엶 | ✅ 시험(`tests/entries.test.js`) |
 | 확장 서랍 「설정집」 탭 (`registerDrawerTab`) + 「세계관 설정집 열기」 버튼 | 누르면 설정집 창을 엶 | ✅ 시험 |
 | 서랍 설정 「떠다니는 버튼 표시」 | 기본 ON. OFF는 어댑터의 hidden 및 CSS로만 버튼을 숨김(원작의 주기적 갱신 뒤에도 숨김). 사용자별 확장 저장소에 저장하고 새로고침 없이 즉시 반영. 입력창 메뉴·서랍 열기는 유지. ON은 기억 서재 연동·열린 창의 원작 숨김 규칙을 유지 | ✅ 시험(`tests/settings.test.js`: 기본값·즉시 반영·재시작 복원·사용자 분리·두 진입·저장 실패·빠른 전환) |
-| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v3, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 앵커 이웃의 그룹을 상속하되 라디오 카테고리는 경계 밖에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(`tests/auto-insert.test.js` · `tests/settings.test.js` · `tests/uuid.test.js`) |
+| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v4, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 앵커 이웃의 그룹을 상속하되 라디오 카테고리는 경계 밖에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(`tests/auto-insert.test.js` · `tests/settings.test.js` · `tests/uuid.test.js`) |
 | Ctrl+K 「세계관 설정집 열기」 (0.8.3 이후) | 같은 버튼을 누름 | ✅ 브라우저 QA |
 
 ### 앵커(생성) 변환 — 원작 파일은 바이트 그대로, 생성물에서만
@@ -52,7 +52,26 @@
 |---|---|---|
 | 서버 모듈 14개(`lib/*.cjs`, `lib/vendor/{glossary,sentences,storydate}.cjs`) | 모듈마다 함수 하나로 감쌈(사용자마다 별개의 모듈 사본). `process.` → `hostProcess.`(Lumiverse 확장 검사가 `process.env` 글자를 거절), `globalThis` → `hostGlobal`(원작이 `globalThis.__marinaraWorldArchive`에 매다는 것을 사용자별 객체로) | service.cjs에서 7 + 7, 나머지 0 |
 | `lib/vendor/engine.cjs` | 넣지 않음(Marinara 서버 코드를 불러오는 파일). 원작 자신의 `_test.useEngine`으로 `src/adapter/engine.js`를 끼움. 이 파일에서 `parseJsonObject` 함수 하나만 같은 글자 그대로 잘라 씀(앵커로 정확히 1곳) | 1 |
-| `extension/extension.js` | 함수 `runScreen(fetch, localStorage)`의 몸통으로 **글자 그대로** 넣음. 바뀌는 것은 두 매개변수뿐 | 0 (글 안 수정 없음) |
+| `extension/extension.js` | 함수 `runScreen(fetch, localStorage)`로 감싸고 아래 표시 문구 앵커만 치환. 안내·라벨·title·aria-label·미리보기 제목 및 기억 서재 내 세계관 요약 포함. 동작과 한글 매크로 인터셉터는 유지 | 13종, 14곳 |
+
+#### 화면 문구 패치 목록 (0.8.4-beta-lv.5-v4)
+각 앵커의 원문 출현 횟수가 아래 값과 다르면 생성·빌드를 중단합니다. 주석은 유지하며, `tests/original.test.js`는 치환을 되돌리면 원문과 바이트가 같음을 확인합니다. `tests/screen-text.test.js`는 생성 화면과 모든 프런트엔드 번들의 비주석 문구 및 접근성 속성에서 한글 매크로가 남지 않는지 검사합니다. 등록 매크로 설명도 영문 이름을 사용합니다. 이 저장소가 등록하는 매크로는 `world` · `world_looks`이며 기억 서재 자체의 매크로·화면은 별도 확장 소스입니다.
+
+| 원문 앵커 | 생성 화면 | 횟수 |
+|---|---|---|
+| `프리셋에 <b>{{세계}}</b>` | `프리셋에 <b>{{world}}</b>` | 2 |
+| `프리셋의 {{세계}} 자리에` | `프리셋의 {{world}} 자리에` | 1 |
+| `삽화용 외형 · {{세계외형}}</h2>` | `삽화용 외형 · {{world_looks}}</h2>` | 1 |
+| `<b>{{세계외형}}</b>(또는 {{world_looks}})` | `<b>{{world_looks}}</b>` | 1 |
+| `title="켜면 {{세계}}에` | `title="켜면 {{world}}에` | 1 |
+| `설정집에는 두고 {{세계}}에는` | `설정집에는 두고 {{world}}에는` | 1 |
+| `for="w-budget">{{세계}}에` | `for="w-budget">{{world}}에` | 1 |
+| `aria-label="{{세계}}에` | `aria-label="{{world}}에` | 1 |
+| `<label class="f">{{세계}} 맨 끝` | `<label class="f">{{world}} 맨 끝` | 1 |
+| `for="w-names">{{세계}} 이름` | `for="w-names">{{world}} 이름` | 1 |
+| `합계는 {{세계}}에` | `합계는 {{world}}에` | 1 |
+| `장면과 상관없이 {{세계}}에` | `장면과 상관없이 {{world}}에` | 1 |
+| `<h3>{{세계}}에 들어갈 내용</h3>` | `<h3>{{world}}에 들어갈 내용</h3>` | 1 |
 
 UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화면에는 금지된 UUID 접근이 없습니다. 어댑터 요청 ID 생성만 공통 `newId(ctx)`로 교체하며, 설정 시 받은 컨텍스트의 `ctx.uuid.v4()`를 우선 사용하고 없으면 `crypto.getRandomValues()`로 RFC4122 v4를 만듭니다. 원작 파일과 백엔드 UUID 호출은 유지합니다. `tests/uuid.test.js`와 빌드 검사가 프런트엔드 번들의 직접 접근 재발을 차단합니다.
 
@@ -62,7 +81,7 @@ UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화�
 - 사용자별 저장이라 같은 Lumiverse의 다른 사용자는 세계관을 공유하지 않음(원작은 서버 하나에 데이터 하나).
 
 ## 원작이 그대로 도는 것 (생성 화면·서버 모듈에 원문 포함)
-- 화면 `extension/extension.js` 2380줄 전체, 서버 모듈 `lib/*.cjs` 전체. 아래 표의 모든 행은 **있음**(원작 코드가 그대로 실행됨).
+- 화면(표시 문구 앵커 치환 외 원문 유지) `extension/extension.js` 2380줄 전체, 서버 모듈 `lib/*.cjs` 전체. 아래 표의 모든 행은 **있음**(원작 코드가 그대로 실행됨).
 - 원작 시험 `tests/*.test.cjs` 292개는 vendor 안에서 **원본 그대로** 돌려 통과(`npm run test:upstream`). 설치기 시험(`install*.test.cjs` 4개)과 preload 시험(`runtime.test.cjs`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
 
 ## 버튼·화면 동작 (97개, 원작 `extension.js`의 `data-act` · 폼 동작 처리기)

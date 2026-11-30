@@ -3,7 +3,7 @@
 > **비공식 Lumiverse 이식판 · 원작 tlsiddl · 개인용 비공개**
 > - 원작: 세계관 설정집 / marinara-world-archive — 작성자 [tlsiddl](https://github.com/tlsiddl) — https://github.com/tlsiddl/marinara-world-archive (커밋 `87a4067`, 판 0.8.4-beta)
 > - 원작에 라이선스 표기가 없어 **공개·재배포하지 않는 개인용 이식**입니다. 원작에 대한 소유권을 주장하지 않으며, 원작자 · Lumiverse · Marinara와 관계가 없습니다. 이 저장소에는 라이선스 파일을 두지 않습니다.
-> - 판: `0.8.4-beta-lv.5-v3`
+> - 판: `0.8.4-beta-lv.5-v4`
 
 롤플레이 대화를 읽어 **인물 · 장소 · 집단 · 규칙 · 시스템 · 일정**을 근거 문장과 함께 정리하고, 프롬프트의 `{{world}}` 자리에 넣어 주는 확장입니다. 화면 · 서버 모듈은 원작을 **바이트 그대로** 가져와(`vendor/upstream/`) 쓰고, Lumiverse와 다른 부분만 `src/adapter/`가 메웁니다. 무엇이 없고 무엇이 대역인지는 [docs/marinara-world-archive-87a4067-parity.md](docs/marinara-world-archive-87a4067-parity.md) 맨 위에 있습니다.
 
@@ -41,6 +41,8 @@ Lumiverse의 설치 API는 `https://` 주소만 받고, 이 저장소는 비공�
 
 ## 바뀐 점 (CHANGELOG)
 
+- **0.8.4-beta-lv.5-v4** (미출시) — 설정집과 기억 서재 내 세계관 화면의 매크로 안내를 `{{world}}` · `{{world_looks}}`로 통일했습니다. 생성 시 문구 앵커만 치환하며 원본 바이트와 기존 한글 매크로 인터셉터 호환은 유지합니다.
+
 - **0.8.4-beta-lv.5-v3** (미출시) — 라디오 카테고리 밖에 삽입하여 Chat History와 기존 활성 상태를 보존합니다. 삭제한 블록은 다음 점검 때 재삽입됨을 안내했습니다. 일반 카테고리에서는 앵커의 그룹을 상속하고, 비활성화한 기존 블록의 중복 삽입을 방지합니다. 「프리셋에 자동으로 넣기」 추가(기본 ON). 삽입 ID를 사용자별로 기록하며 OFF에서는 직접 넣은 원문 블록만 제거합니다. 별도 자동 주입 확장과의 중복을 피합니다. **새 `presets` 권한 요청이 표시되므로 허용해야 동작합니다.** 원본 파일과 크레딧은 그대로입니다. UUID 호환 수정이 `0.8.4-beta-lv.4`로 출시되어 자동 삽입 작업의 기존 `0.8.4-beta-lv.4-v1` 번호를 변경했습니다.
 
 - **0.8.4-beta-lv.4** — Lumiverse 1.3.0 프런트엔드 시작 검사 대응. 요청 ID는 `newId(ctx)`에서 `ctx.uuid.v4()`를 우선 사용하고, API가 없는 1.2.5 개발판·HTTP/LAN에서는 `crypto.getRandomValues()`로 UUID v4를 만듭니다. 빌드와 시험에 프런트엔드 번들 회귀 검사를 추가했습니다. 원작 화면에는 대상 호출이 없어 앵커 패치 추가는 없습니다.
@@ -63,7 +65,7 @@ npm run verify:original
 PLAYWRIGHT_MODULE=… CHROMIUM_BIN=… npm run qa:browser
 ```
 
-- `vendor/upstream/` — 원작 커밋 `87a4067`의 모든 파일, 바이트 그대로. `vendor/PINS.json`이 파일마다 sha256을 핀으로 가지고, `verify:original`이 원작 저장소 사본(있으면)과도 비교합니다. 이 폴더는 고치지 않습니다.
-- `scripts/generate-lib.mjs` · `generate-screen.mjs` — 원작을 감싸는 생성물(`src/generated/`). 원본 글자는 그대로, 세어 둔 이름 바꾸기 둘(`process.`, `globalThis`)뿐.
+- `vendor/upstream/` — 원작 커밋 `87a4067`의 모든 파일, 바이트 그대로. `vendor/PINS.json`이 파일마다 sha256을 핀으로 가지고, `verify:original`이 원작 저장소 사본(있으면)과도 비교합니다. 이 폴더는 고치지 않습니다. Git 호출 없이 고정 SHA-256만 검사하려면 `UPSTREAM_WORLD=0 npm run verify:original`을 사용합니다(시험·빌드에도 같은 환경변수 적용 가능).
+- `scripts/generate-lib.mjs` · `generate-screen.mjs` — 원작을 감싸는 생성물(`src/generated/`). 서버의 세어 둔 이름 바꾸기 둘(`process.`, `globalThis`)과 화면 문구 앵커 13종(14곳)만 생성 시 치환합니다. 화면 패치 목록은 parity 문서에 있습니다.
 - `src/adapter/` — 호스트 차이: 저장소(vfs), 대화 읽기·모델 호출(engine), 사용자별 인스턴스(instance), 확장끼리 통로(interop), 화면 통로(link).
 - 시험 · 검수 기록: `docs/`.

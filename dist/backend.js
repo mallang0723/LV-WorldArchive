@@ -9098,7 +9098,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.4-beta";
-var VERSION = "0.8.4-beta-lv.5-v3";
+var VERSION = "0.8.4-beta-lv.5-v4";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9565,8 +9565,8 @@ function createMemoryLink({ api, log = () => {}, uid = () => `${Date.now().toStr
 
 // src/backend.js
 var MACROS = [
-  { name: "world", description: "\uC138\uACC4\uAD00 \uC124\uC815\uC9D1\uC774 \uC815\uB9AC\uD55C \uC124\uC815(\uC774 \uCC44\uD305\uC5D0 \uC5F0\uACB0\uD55C \uC138\uACC4\uAD00). \uC6D0\uC791\uC758 {{\uC138\uACC4}}\uC785\uB2C8\uB2E4.", looks: false },
-  { name: "world_looks", description: "\uC7A5\uBA74\uC5D0 \uB098\uC628 \uC778\uBB3C\uC758 \uC678\uD615\uB9CC(\uC0BD\uD654\uC6A9). \uC6D0\uC791\uC758 {{\uC138\uACC4\uC678\uD615}}\uC785\uB2C8\uB2E4.", looks: true }
+  { name: "world", description: "\uC138\uACC4\uAD00 \uC124\uC815\uC9D1\uC774 \uC815\uB9AC\uD55C \uC124\uC815(\uC774 \uCC44\uD305\uC5D0 \uC5F0\uACB0\uD55C \uC138\uACC4\uAD00). \uD504\uB9AC\uC14B\uC5D0 {{world}}\uB97C \uB123\uC73C\uC138\uC694.", looks: false },
+  { name: "world_looks", description: "\uC7A5\uBA74\uC5D0 \uB098\uC628 \uC778\uBB3C\uC758 \uC678\uD615\uB9CC(\uC0BD\uD654\uC6A9). \uC0BD\uD654 \uD504\uB86C\uD504\uD2B8\uC5D0 {{world_looks}}\uB97C \uB123\uC73C\uC138\uC694.", looks: true }
 ];
 var KOREAN = [["{{::\uC138\uACC4\uC678\uD615}}", true], ["{{\uC138\uACC4\uC678\uD615}}", true], ["{{::\uC138\uACC4}}", false], ["{{\uC138\uACC4}}", false]];
 var COMMANDS = [{ id: "open-world", label: "\uC138\uACC4\uAD00 \uC124\uC815\uC9D1 \uC5F4\uAE30", description: "\uC138\uACC4\uAD00\xB7\uC124\uC815\uC744 \uBCF4\uACE0 \uACE0\uCE69\uB2C8\uB2E4", keywords: ["\uC138\uACC4\uAD00", "\uC124\uC815\uC9D1", "world", "archive"], scope: "global" }];

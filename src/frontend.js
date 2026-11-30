@@ -1,4 +1,4 @@
-// 세계관 설정집 (Lumiverse) — frontend entry: the original screen (byte-identical, see scripts/generate-screen.mjs) started with a
+// 세계관 설정집 (Lumiverse) — frontend entry: the original screen with display-only patches (see scripts/generate-screen.mjs), started with a
 // `fetch` that speaks to the backend over the extension channel and a `localStorage` that answers the open chat from Lumiverse.
 import { createLink, createFetch } from './adapter/link.js';
 import { addEntries } from './adapter/entries.js';

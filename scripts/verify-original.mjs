@@ -3,6 +3,7 @@
 //  - always: the vendor tree has exactly the pinned files and each file's sha256 equals its pin;
 //  - with UPSTREAM_WORLD=/path/to/checkout (default ~/dev/upstream-world-archive when it exists): that checkout is at the pinned commit
 //    and each vendor file equals the checkout's tracked file byte for byte.
+//  - UPSTREAM_WORLD=0: verify every pinned byte without invoking Git or reading an external checkout.
 // Usage: node scripts/verify-original.mjs [--update]   (--update rewrites the pins from the checkout; never run it casually)
 import { readFileSync, existsSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -14,7 +15,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const VENDOR = 'vendor/upstream/';
 const sha = buf => createHash('sha256').update(buf).digest('hex');
 const walk = (dir, base = dir) => readdirSync(dir).flatMap(n => { const p = `${dir}/${n}`; return statSync(p).isDirectory() ? walk(p, base) : [p.slice(base.length + 1)]; });
-const checkoutPath = () => process.env.UPSTREAM_WORLD || (existsSync(`${homedir()}/dev/upstream-world-archive/.git`) ? `${homedir()}/dev/upstream-world-archive` : null);
+const checkoutPath = () => process.env.UPSTREAM_WORLD === '0' ? null : process.env.UPSTREAM_WORLD || (existsSync(`${homedir()}/dev/upstream-world-archive/.git`) ? `${homedir()}/dev/upstream-world-archive` : null);
 const tracked = co => execFileSync('git', ['-C', co, 'ls-files', '-z'], { encoding: 'buffer', maxBuffer: 1 << 26 }).toString('utf8').split('\0').filter(Boolean)
     .map(f => (f.startsWith('"') ? JSON.parse(f) : f));
 

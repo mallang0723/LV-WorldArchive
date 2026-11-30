@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { verify } from '../scripts/verify-original.mjs';
 import { readFileSync } from 'node:fs';
+import { patchScreenText, SCREEN_TEXT_PATCHES } from '../scripts/generate-screen.mjs';
 
 test('verify:original — vendor/upstream is exactly the pinned upstream tree', () => {
     const r = verify();
@@ -11,10 +12,17 @@ test('verify:original — vendor/upstream is exactly the pinned upstream tree', 
     assert.equal(r.commit, '87a40676f4072ac480178c77c3915c267af124b4');
 });
 
-test('the generated screen carries the original text verbatim', () => {
+test('the generated screen carries only the counted display patches; reversing them restores every original byte', () => {
     const gen = readFileSync(new URL('../src/generated/screen.generated.js', import.meta.url), 'utf8');
     const orig = readFileSync(new URL('../vendor/upstream/extension/extension.js', import.meta.url), 'utf8');
-    assert.ok(gen.includes(orig), 'extension.js text is inside screen.generated.js unchanged');
+    const body = gen.slice(gen.indexOf('export function runScreen(fetch, localStorage) {\n') + 'export function runScreen(fetch, localStorage) {\n'.length, -3);
+    assert.equal(body, patchScreenText(orig));
+    let restored = body;
+    for (const [before, after, count] of [...SCREEN_TEXT_PATCHES].reverse()) {
+        assert.equal(restored.split(after).length - 1, count);
+        restored = restored.replaceAll(after, before);
+    }
+    assert.equal(restored, orig);
 });
 
 test('the generated library carries each original module with only the counted renames', () => {

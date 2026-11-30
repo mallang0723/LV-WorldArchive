@@ -12,8 +12,8 @@ import { wrapHostError } from './adapter/engine.js';
 import { VERSION, IDENTIFIER } from './version.js';
 
 export const MACROS = [
-    { name: 'world', description: '세계관 설정집이 정리한 설정(이 채팅에 연결한 세계관). 원작의 {{세계}}입니다.', looks: false },
-    { name: 'world_looks', description: '장면에 나온 인물의 외형만(삽화용). 원작의 {{세계외형}}입니다.', looks: true },
+    { name: 'world', description: '세계관 설정집이 정리한 설정(이 채팅에 연결한 세계관). 프리셋에 {{world}}를 넣으세요.', looks: false },
+    { name: 'world_looks', description: '장면에 나온 인물의 외형만(삽화용). 삽화 프롬프트에 {{world_looks}}를 넣으세요.', looks: true },
 ];
 /** The original's own spellings: Lumiverse's macro lexer only knows [a-zA-Z0-9_-] names, so these stay text and the interceptor fills them. */
 // Observed on Lumiverse 1.x (dry run, no model): its macro parser turns the nameless `{{세계}}` into `{{::세계}}` (the text of a chat message at least),
