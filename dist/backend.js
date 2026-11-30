@@ -842,6 +842,578 @@ ${m.sentences.map((t, i) => `${m.number}.${i + 1} ${m.blocks?.[i] === "status" ?
     }
     module.exports = { TOPIC_GUIDE_KO, TOPIC_GUIDE_EN, REF_NUMBERS, noRefs, saysValue, segmentBlocks, STATUS_LINE, isProfile, customBalance, HUMAN_SPECIES, whoseCheck, checkCalendar, checkTimetable, checkScores, unread, batches, buildPrompt, checkItems, checkRelations, relationFits, checkFields, overlap, readReply, squash, HOLD_BACK };
   },
+  "lib/illustration-looks.cjs": function(require2, module, exports, hostProcess, hostGlobal) {
+    const looksNorm = (s) => String(s || "").toLowerCase().replace(/[\s\u00B7\u30FB,.'"!?()\-\u2013\u2014:;/~\u2018\u2019\u201C\u201D\u300C\u300D\u300E\u300F]/g, "");
+    const LOOKS_COLORS = [
+      [/\uAC80\uC740|\uAE4C\uB9CC|\uAC80\uC815|\uD751\uBC1C|\uD751\uC0C9|\uCE60\uD751/, "black"],
+      [/\uBC31\uAE08\uBC1C|\uD50C\uB798\uD2F0\uB118/, "platinum blonde"],
+      [/\uAE08\uBC1C|\uAE08\uC0C9|\uD669\uAE08/, "blonde"],
+      [/(?<![\uBD89\uC9D9\uC605\uBC1D\uAE4A\uB0AE\uB113])\uC740(?:\uBC1C|\uC0C9|\uBE5B)/, "silver"],
+      [/\uAC08\uC0C9|\uBC24\uC0C9|\uBE0C\uB77C\uC6B4|\uACE0\uB3D9/, "brown"],
+      [/\uD5E4\uC774\uC990/, "brown"],
+      [/\uD638\uBC15/, "yellow"],
+      [/\uBE68\uAC04|\uBD89\uC740|\uBE68\uAC15|\uC801\uBC1C|\uB2E4\uD64D/, "red"],
+      [/\uC8FC\uD669|\uC624\uB80C\uC9C0/, "orange"],
+      [/\uB178\uB780|\uB178\uB791/, "yellow"],
+      [/\uCD08\uB85D|\uB179\uC0C9|\uC5D0\uBA54\uB784\uB4DC|\uC5F0\uB450/, "green"],
+      [/\uD558\uB298/, "light blue"],
+      [/\uB0A8\uC0C9|\uAC10\uC0C9/, "blue"],
+      [/\uD30C\uB780|\uD478\uB978|\uD30C\uB791|\uCCAD\uC0C9|\uBCBD\uC548/, "blue"],
+      [/\uBCF4\uB77C|\uC790\uC8FC|\uBC14\uC774\uC62C\uB81B/, "purple"],
+      [/\uBD84\uD64D|\uD551\uD06C/, "pink"],
+      [/\uD68C\uC0C9|\uC7BF\uBE5B|\uD68C\uBC31|\uADF8\uB808\uC774/, "grey"],
+      [/\uD770|\uD558\uC580|\uBC31\uBC1C|\uD770\uC0C9|\uBC31\uC0C9/, "white"]
+    ];
+    const LOOKS_COLOR_WORD = LOOKS_COLORS.map(([re]) => re.source).join("|");
+    const LOOKS_HOUSES = { \u{adf8}\u{b9ac}\u{d540}\u{b3c4}\u{b974}: "gryffindor", \u{c2ac}\u{b9ac}\u{b370}\u{b9b0}: "slytherin", \u{b798}\u{bc88}\u{d074}\u{b85c}: "ravenclaw", \u{d6c4}\u{d50c}\u{d478}\u{d504}: "hufflepuff", gryffindor: "gryffindor", slytherin: "slytherin", ravenclaw: "ravenclaw", hufflepuff: "hufflepuff" };
+    function looksColor(value) {
+      const v = String(value || "").replace(/#[0-9a-f]{3}(?:[0-9a-f]{3})?\b/gi, "").trim();
+      if (!v)
+        return "";
+      const hit = LOOKS_COLORS.find(([re]) => re.test(v));
+      if (hit)
+        return hit[1];
+      const en = v.toLowerCase().replace(/\s*(hair|eyes?)$/, "").trim();
+      return /^[a-z][a-z \-]{1,30}$/.test(en) ? en : "";
+    }
+    function looksFromProse(text) {
+      const t = String(text || "");
+      const hair = t.match(new RegExp(`(${LOOKS_COLOR_WORD})(?:\uC0C9)?\\s*(?:(?:\uAE34|\uC9E7\uC740|\uACF1\uC2AC|\uACF1\uC2AC\uACF1\uC2AC\uD55C|\uD5DD\uD074\uC5B4\uC9C4|\uBD80\uC2A4\uC2A4\uD55C|\uC231 \uB9CE\uC740|\uB2E8\uC815\uD55C|\uAE30\uB984\uC9C4|\uC62C\uB824 \uBB36\uC740)\\s*)*(?:\uBA38\uB9AC|\uBA38\uB9AC\uCE74\uB77D|\uACF1\uC2AC\uBA38\uB9AC)|(\uBC31\uAE08\uBC1C|\uAE08\uBC1C|\uC740\uBC1C|\uD751\uBC1C|\uBC31\uBC1C)`));
+      const eyes = t.match(new RegExp(`(${LOOKS_COLOR_WORD})(?:\uC0C9)?\\s*(?:\uB208\uB3D9\uC790|\uB208)(?![\uAC00-\uD7A3])`));
+      return { hair: hair ? hair[1] || hair[2] : "", eyes: eyes ? eyes[1] : "" };
+    }
+    const looksExtra = (e, labels) => {
+      const want = labels.map(looksNorm);
+      return String((e?.extra || []).find((x) => want.includes(looksNorm(x.label)) && String(x.value || "").trim())?.value || "").trim();
+    };
+    const hpIndex = () => new Map;
+    const LOOKS_ANIMALS = ["\uB3D9\uBB3C", "animal", "\uD45C\uBC94", "leopard", "panther", "\uACE0\uC591\uC774", "cat", "kitten", "\uAC1C", "\uAC15\uC544\uC9C0", "dog", "puppy", "puppies", "hound", "\uB291\uB300", "wolf", "wolves", "\uC5EC\uC6B0", "fox", "foxes", "\uBD80\uC5C9\uC774", "\uC62C\uBE7C\uBBF8", "owl", "\uAE4C\uB9C8\uADC0", "raven", "crow", "\uBC40", "snake", "serpent", "\uC950", "rat", "mouse", "mice", "\uB450\uAEBC\uBE44", "toad", "\uBD88\uC0AC\uC870", "phoenix", "phoenixes", "\uC6A9", "\uB4DC\uB798\uACE4", "dragon", "\uC0AC\uC2B4", "stag", "deer", "\uACF0", "bear", "\uD1A0\uB07C", "rabbit", "hare", "\uB9D0", "horse", "pony", "ponies", "\uB2C8\uC990", "\uD06C\uB2C8\uC990", "kneazle", "half-kneazle", "\uC0C8", "bird", "\uD398\uB7FF", "ferret"];
+    const LOOKS_PERSON = /animagus|animagi|\uC560\uB2C8\uB9C8\uAD6C\uC2A4|\bhuman\b|\uC778\uAC04/i;
+    const looksAnimal = (p) => {
+      if (LOOKS_PERSON.test(String(p?.fields?.species || "")))
+        return false;
+      const words = String(p?.fields?.species || "").normalize("NFC").toLowerCase().split(/[^\p{L}-]+/u).filter(Boolean);
+      return LOOKS_ANIMALS.some((x) => /[a-z]/.test(x) ? words.includes(x) || words.includes(x + "s") : words.some((y) => y === x || x.length >= 2 && y.endsWith(x))) || (p?.tags || []).some((t) => /^(?:\uB3D9\uBB3C|animal)$/i.test(String(t).trim()));
+    };
+    const LOOKS_EN = new Set("black ebony jet brown chestnut tawny copper bronze blonde blond golden gold platinum silver silvery grey gray ash ashen slate white snowy cream ivory red crimson scarlet auburn ginger orange amber hazel yellow green emerald jade olive blue sapphire azure navy teal cyan violet purple lavender pink rose".split(" "));
+    const LOOKS_EN_MOD = new Set("pale light dark deep".split(" "));
+    const LOOKS_CUT = /[,\uFF0C.\u3002\u00B7;\uFF1B:\uFF1A()\uFF08\uFF09[\]\n/]|\uADF8\uB9AC\uACE0|\uBC0F/;
+    const LOOKS_PROFILE_RE = /<npc_profile\b[^>]*>([\s\S]*?)<\/npc_profile\s*>/gi;
+    function looksProfileFields(text) {
+      const out = [];
+      for (const raw of String(text || "").split(`
+`)) {
+        const line = raw.replace(/\*\*|__/g, "").replace(/^\s*[-*\u2022]\s*/, "").trim();
+        if (!line)
+          continue;
+        for (const part of line.split(/\s+[/|\uFF5C]\s+|\s*\uFF5C\s*|\s+[\u00B7\u2022]\s+(?=[^:\uFF1A\s][^:\uFF1A]{0,24}[:\uFF1A])/)) {
+          const m = part.match(/^\s*([^:\uFF1A]{1,28}?)\s*[:\uFF1A]\s*([\s\S]*)$/);
+          if (m)
+            out.push({ label: m[1].replace(/[*_`]/g, "").trim(), value: m[2].trim() });
+          else if (out.length)
+            out[out.length - 1].value += ` / ${part.trim()}`;
+        }
+      }
+      return out;
+    }
+    function looksColorNear(text, nounRe) {
+      const t = String(text || "");
+      const re = new RegExp(nounRe, "gi");
+      let m;
+      while (m = re.exec(t)) {
+        const clause = t.slice(Math.max(0, m.index - 24), m.index).split(LOOKS_CUT).pop();
+        const ko = [...clause.matchAll(new RegExp(`[\uAC00-\uD7A3]*(?:${LOOKS_COLOR_WORD})[\uAC00-\uD7A3]*`, "g"))].pop()?.[0];
+        if (ko)
+          return ko;
+        const words = clause.toLowerCase().split(/\s+/).filter(Boolean);
+        const tail = [];
+        for (let i = words.length - 1;i >= 0; i--) {
+          const w = words[i];
+          if (LOOKS_EN.has(w) || LOOKS_EN_MOD.has(w) || w.split("-").some((x) => LOOKS_EN.has(x)))
+            tail.unshift(w);
+          else if (/^(flat|dull|soft|warm|cool|bright|vivid)$/.test(w))
+            continue;
+          else
+            break;
+        }
+        if (tail.some((w) => LOOKS_EN.has(w) || w.includes("-")))
+          return tail.join(" ");
+      }
+      return "";
+    }
+    const LOOKS_SKIN = [[/\uCC3D\uBC31|\uD54F\uAE30/, "pale"], [/\uBF40\uC580|\uC0C8\uD558\uC580|\uD558\uC580|\uD770|\uBC31\uC625|\uC6B0\uC733\uBE5B|\uC0C1\uC544/, "fair"], [/\uAD6C\uB9BF\uBE5B|\uADF8\uC744\uB9B0|\uD0DC\uB2DD|\uD669\uAC08\uC0C9|\uAE4C\uBB34\uC7A1\uC7A1/, "tan"], [/\uC62C\uB9AC\uBE0C/, "olive"], [/\uAC08\uC0C9|\uBC24\uC0C9/, "brown"], [/\uC5B4\uB450\uC6B4|\uC9D9\uC740|\uAC80\uC740/, "dark"], [/\uBC1D\uC740/, "light"]];
+    const LOOKS_SKIN_EN = new Set("pale fair light tan tanned olive brown dark ebony porcelain ivory white black".split(" "));
+    function looksSkin(value) {
+      const v = String(value || "").trim();
+      if (!v)
+        return "";
+      const hit = LOOKS_SKIN.find(([re]) => re.test(v));
+      if (hit)
+        return hit[1];
+      const en = v.toLowerCase().replace(/\s*skin(?:ned)?$/, "").trim();
+      return en && en.split(/[\s-]+/).every((w) => LOOKS_SKIN_EN.has(w)) ? en : "";
+    }
+    function looksSkinNear(text) {
+      const t = String(text || "");
+      const re = /\uD53C\uBD80|\uC0B4\uACB0|\uC0B4\uAC17|\bskin\b/gi;
+      let m;
+      while (m = re.exec(t)) {
+        const words = t.slice(Math.max(0, m.index - 24), m.index).split(LOOKS_CUT).pop().trim().split(/\s+/).filter(Boolean);
+        if (!words.length)
+          continue;
+        const last = words[words.length - 1];
+        if (/[\uAC00-\uD7A3]/.test(last)) {
+          const ko = looksSkin(last);
+          if (ko)
+            return ko;
+          continue;
+        }
+        const tail = [];
+        for (let i = words.length - 1;i >= 0 && LOOKS_SKIN_EN.has(words[i].toLowerCase()); i--)
+          tail.unshift(words[i].toLowerCase());
+        if (tail.length)
+          return tail.join(" ");
+      }
+      return "";
+    }
+    function looksProfile(text) {
+      const fields = looksProfileFields(text);
+      const name = (fields.find((f) => /^(?:\uC774\uB984|\uC131\uBA85|name|full\s*name)$/i.test(f.label))?.value || "").trim();
+      const looks = fields.filter((f) => /^(?:\uC678\uBAA8(?:\s*(?:\uBC0F|&|\uC640|\uACFC)\s*\uBCF5\uC7A5)?|\uC678\uD615|\uC0DD\uAE40\uC0C8|appearance(?:\s*(?:&|and)\s*attire)?|looks|physical(?:\s*description)?|attire)$/i.test(f.label)).map((f) => f.value).join(", ") || String(text || "");
+      return {
+        name,
+        hair: looksColorNear(looks, String.raw`(?:\uBA38\uB9AC\uCE74\uB77D|\uACF1\uC2AC\uBA38\uB9AC|\uBA38\uB9AC)(?![\uAC00-\uD7A3]*(?:\uB760|\uD540|\uB048|\uC7A5\uC2DD|\uB744|\uC704))|\bhair\b`),
+        eyes: looksColorNear(looks, String.raw`(?:\uB208\uB3D9\uC790|\uB208)(?![\uAC00-\uD7A3])|\beyes?\b|\biris(?:es)?\b`),
+        skin: looksSkinNear(looks)
+      };
+    }
+    const looksClean = (s) => {
+      let x = String(s || "").replace(/[\u3000\u00A0]/g, " ").trim();
+      for (let i = 0;i < 3; i++)
+        x = x.replace(/\s*[(\uFF08[\uFF3B\u3010][^)\uFF09\]\uFF3D\u3011]*[)\uFF09\]\uFF3D\u3011]\s*$/u, "").trim();
+      return x.replace(/[^\p{L}\p{N}\s'\u2019"\u201C\u201D\u300C\u300D.-]+$/u, "").trim();
+    };
+    function looksProfileNames(raw) {
+      const r = looksClean(raw);
+      const nick = r.match(/["\u201C\u201D'\u2018\u2019\u300C\u300E]([^"\u201C\u201D'\u2018\u2019\u300D\u300F]+)["\u201C\u201D'\u2018\u2019\u300D\u300F]/)?.[1] || "";
+      const plain = r.replace(/\s*["\u201C\u201D'\u2018\u2019\u300C\u300E][^"\u201C\u201D'\u2018\u2019\u300D\u300F]*["\u201C\u201D'\u2018\u2019\u300D\u300F]\s*/g, " ").replace(/\s+/g, " ").trim();
+      const last = plain.split(" ").pop();
+      return [plain, nick, nick && last && nick !== last ? `${nick} ${last}` : ""].filter(Boolean).map(looksNorm);
+    }
+    function looksProfilesFrom(texts) {
+      const out = [];
+      for (const t of texts) {
+        const blocks = [...String(t || "").matchAll(LOOKS_PROFILE_RE)].map((m) => m[1]);
+        for (let i = blocks.length - 1;i >= 0; i--) {
+          const p = looksProfile(blocks[i]);
+          if (p.name)
+            out.push({ names: looksProfileNames(p.name), hair: p.hair, eyes: p.eyes, skin: p.skin });
+        }
+      }
+      return out;
+    }
+    const LOOKS_HAIR_NOUN = String.raw`\bhair\b|\uBA38\uB9AC\uCE74\uB77D|\uBA38\uB9AC`, LOOKS_EYE_NOUN = String.raw`\beyes?\b|\biris(?:es)?\b|\uB208\uB3D9\uC790|\uB208(?![\uAC00-\uD7A3])`;
+    function looksColorOf(value, noun) {
+      const near = looksColorNear(value, noun);
+      return near && (looksColor(near) || near) || looksColor(value);
+    }
+    function personLookTags(name, people, profiles = []) {
+      const l = personLooks(name, people, profiles);
+      return [l.hair && `${l.hair} ${l.animal ? "fur" : "hair"}`, l.eyes && `${l.eyes} eyes`, l.skin && `${l.skin} skin`, l.uniform].filter(Boolean);
+    }
+    function personLooks(name, people, profiles = []) {
+      const n = looksNorm(looksClean(name));
+      const p = (people || []).find((e) => looksNorm(e.name) === n || (e.aliases || []).some((a) => looksNorm(a) === n));
+      const animal = !!p && looksAnimal(p);
+      let hair = p ? looksColorOf(p.fields?.hair || looksExtra(p, ["\uBA38\uB9AC\uC0C9", "\uBA38\uB9AC \uC0C9", "\uBA38\uB9AC", "\uD138\uC0C9", "\uD138 \uC0C9", "\uD138"]), LOOKS_HAIR_NOUN) : "";
+      let eyes = p ? looksColorOf(p.fields?.eyes || looksExtra(p, ["\uB208\uC0C9", "\uB208 \uC0C9", "\uB208\uB3D9\uC790", "\uB208"]), LOOKS_EYE_NOUN) : "";
+      if (p && !hair)
+        hair = looksColor(looksColorNear(p.fields?.appearance, animal ? String.raw`\b(?:fur|feathers?)\b|\uD138|\uAE43\uD138` : LOOKS_HAIR_NOUN));
+      if (p && !eyes)
+        eyes = looksColor(looksColorNear(p.fields?.appearance, LOOKS_EYE_NOUN));
+      let house = p ? String(p.fields?.house || looksExtra(p, ["\uAE30\uC219\uC0AC"]) || "").trim() : "";
+      let skin = p && !animal ? looksSkin(p.fields?.skin || looksExtra(p, ["\uD53C\uBD80\uC0C9", "\uD53C\uBD80 \uC0C9", "\uD53C\uBD80"])) || looksSkinNear(p.fields?.appearance) : "";
+      if (!animal && (!hair || !eyes || !skin)) {
+        const want = new Set([n, ...p ? [p.name, ...p.aliases || []].map((x) => looksNorm(looksClean(x))) : []]);
+        const prof = profiles.find((x) => x.names.some((k) => want.has(k)));
+        if (prof) {
+          hair ||= looksColor(prof.hair);
+          eyes ||= looksColor(prof.eyes);
+          skin ||= looksSkin(prof.skin);
+        }
+      }
+      if (!animal && (!hair || !eyes || !house)) {
+        const tries = [n, ...p ? [p.name, ...(p.aliases || []).filter((x) => /\s/.test(String(x).trim()))].map((x) => looksNorm(looksClean(x))) : []];
+        const e = tries.map((k) => hpIndex().get(k)).find(Boolean);
+        if (e) {
+          const prose = looksFromProse(e.looks);
+          hair ||= looksColor(prose.hair);
+          eyes ||= looksColor(prose.eyes);
+          skin ||= looksSkinNear(e.looks);
+          house ||= e.house || "";
+        }
+      }
+      const houseTag = Object.entries(LOOKS_HOUSES).find(([k]) => looksNorm(house).includes(looksNorm(k)))?.[1];
+      return { person: p || null, animal, hair, eyes, skin, uniform: houseTag ? `${houseTag} uniform` : "" };
+    }
+    function rpCastNames(text) {
+      const t = String(text || "").replace(/<[^>]+>/g, `
+`).replace(/\*+/g, "");
+      const at = t.lastIndexOf("\xA7RP");
+      if (at < 0)
+        return [];
+      const close = t.indexOf("\xA7", at + 3);
+      if (close < 0)
+        return [];
+      const names = [];
+      for (const line of t.slice(close + 1).split(/\r?\n/).slice(0, 40)) {
+        if (!line.trim()) {
+          if (names.length)
+            break;
+          continue;
+        }
+        const m = line.match(/^[ \t]*(?:[-*\u2022\u00B7][ \t]+)?([^:\uFF1A|\uFF5C\u00A7]{1,40}?)[ \t]*[:\uFF1A][ \t]*[^\u00A7]*?[|\uFF5C]/);
+        if (!m)
+          break;
+        names.push(m[1].trim());
+        if (names.length >= 20)
+          break;
+      }
+      return names;
+    }
+    function worldLooksBlock(text, people, overrides = {}, moreTexts = [], relations = [], opts = {}) {
+      return worldLooksParts(text, people, overrides, moreTexts, relations, opts).text;
+    }
+    const LOOKS_KIN = { \u{c5b4}\u{ba38}\u{b2c8}: "f", \u{c5c4}\u{b9c8}: "f", \u{baa8}\u{ce5c}: "f", \u{b538}: "f", \u{b204}\u{b098}: "f", \u{c5b8}\u{b2c8}: "f", \u{c5ec}\u{b3d9}\u{c0dd}: "f", \u{c774}\u{baa8}: "f", \u{ace0}\u{baa8}: "f", \u{d560}\u{ba38}\u{b2c8}: "f", \u{c544}\u{b0b4}: "f", mother: "f", mom: "f", mum: "f", daughter: "f", sister: "f", aunt: "f", grandmother: "f", wife: "f", \u{c544}\u{bc84}\u{c9c0}: "m", \u{c544}\u{be60}: "m", \u{bd80}\u{ce5c}: "m", \u{c544}\u{b4e4}: "m", \u{d615}: "m", \u{c624}\u{be60}: "m", \u{b0a8}\u{b3d9}\u{c0dd}: "m", \u{c0bc}\u{cd0c}: "m", \u{d560}\u{c544}\u{bc84}\u{c9c0}: "m", \u{b0a8}\u{d3b8}: "m", father: "m", dad: "m", son: "m", brother: "m", uncle: "m", grandfather: "m", husband: "m", \u{b3d9}\u{c0dd}: "" };
+    const LOOKS_KIN_EN = { \u{c5b4}\u{ba38}\u{b2c8}: ["mother", "mom"], \u{c5c4}\u{b9c8}: ["mother", "mom"], \u{baa8}\u{ce5c}: ["mother"], \u{c544}\u{bc84}\u{c9c0}: ["father", "dad"], \u{c544}\u{be60}: ["father", "dad"], \u{bd80}\u{ce5c}: ["father"], \u{b538}: ["daughter"], \u{c544}\u{b4e4}: ["son"], \u{b204}\u{b098}: ["sister"], \u{c5b8}\u{b2c8}: ["sister"], \u{c5ec}\u{b3d9}\u{c0dd}: ["sister"], \u{c624}\u{be60}: ["brother"], \u{d615}: ["brother"], \u{b0a8}\u{b3d9}\u{c0dd}: ["brother"], \u{d560}\u{ba38}\u{b2c8}: ["grandmother"], \u{d560}\u{c544}\u{bc84}\u{c9c0}: ["grandfather"], \u{c774}\u{baa8}: ["aunt"], \u{ace0}\u{baa8}: ["aunt"], \u{c0bc}\u{cd0c}: ["uncle"], \u{c544}\u{b0b4}: ["wife"], \u{b0a8}\u{d3b8}: ["husband"] };
+    const looksKinIn = (note, word) => (/[a-z]/.test(word) ? new RegExp(`\\b${word}\\b`, "i") : new RegExp(`(?<![\uAC00-\uD7A3])${word}(?:[\uC740\uB294\uC774\uAC00\uC744\uB97C\uC758\uC640\uACFC\uB3C4\uB85C])?(?![\uAC00-\uD7A3])`)).test(note);
+    const looksGender = (p) => {
+      const g = String(p?.fields?.gender || "").trim().toLowerCase();
+      if (/female|woman|girl|\uC5EC/.test(g) || g === "f")
+        return "f";
+      if (/male|man|boy|\uB0A8/.test(g) || g === "m")
+        return "m";
+      return "";
+    };
+    function looksKinEnd(note, word, gender, a, b) {
+      const namesOf = (p) => [p.name, ...p.aliases || [], ...String(p.name || "").split(/\s+/)].filter((x) => String(x).length >= 2);
+      const says = (p, other) => {
+        const shared = new Set(namesOf(other).map(looksNorm));
+        return namesOf(p).filter((x) => !shared.has(looksNorm(x))).some((x) => note.includes(`${x}\uC758 ${word}`) || note.toLowerCase().includes(`${String(x).toLowerCase()}'s ${word}`));
+      };
+      const sa = says(a, b), sb = says(b, a);
+      if (sa !== sb)
+        return sa ? b : a;
+      if (!gender)
+        return null;
+      const ga = looksGender(a) === gender, gb = looksGender(b) === gender;
+      return ga !== gb ? ga ? a : b : null;
+    }
+    const LOOKS_PARENT_WORDS = new Set(["\uC5B4\uBA38\uB2C8", "\uC5C4\uB9C8", "\uBAA8\uCE5C", "\uC544\uBC84\uC9C0", "\uC544\uBE60", "\uBD80\uCE5C", "mother", "mom", "mum", "father", "dad"]);
+    function looksKinMap(people, relations) {
+      const byId = new Map((people || []).filter((p) => p.entityId).map((p) => [p.entityId, p]));
+      const found = new Map;
+      for (const r of relations || []) {
+        if (r?.type !== "\uAC00\uC871")
+          continue;
+        const a = byId.get(r.from), b = byId.get(r.to), note = String(r.note || "");
+        if (!a || !b || !note)
+          continue;
+        for (const [word, gender] of Object.entries(LOOKS_KIN)) {
+          if (!looksKinIn(note, word))
+            continue;
+          const set = found.get(word) || new Set;
+          const who = looksKinEnd(note, word, gender, a, b);
+          if (who)
+            set.add(who);
+          else {
+            set.add(a);
+            set.add(b);
+          }
+          found.set(word, set);
+        }
+      }
+      const partsOf = (p) => [p.name, ...p.aliases || [], ...String(p.name || "").split(/\s+/)].map((x) => String(x).trim()).filter((x) => x.length >= 2);
+      for (const p of people || []) {
+        const text = [p.fields?.family, p.fields?.background, p.fields?.affiliation].filter(Boolean).join(`
+`).toLowerCase();
+        if (!text)
+          continue;
+        for (const [word, gender] of Object.entries(LOOKS_KIN)) {
+          if (!text.includes(word) || gender && looksGender(p) && looksGender(p) !== gender)
+            continue;
+          const hit = (people || []).find((o) => o !== p && partsOf(o).filter((x) => !partsOf(p).includes(x)).some((n) => {
+            const k = n.toLowerCase();
+            return text.includes(`${k}\uC758 ${word}`) || text.includes(`${k}'s ${word}`) || text.includes(`${k}\u2019s ${word}`) || text.includes(`${word} of ${k}`) || text.includes(`${word} to ${k}`);
+          }));
+          if (!hit)
+            continue;
+          found.set(word, (found.get(word) || new Set).add(p));
+          if (LOOKS_PARENT_WORDS.has(word))
+            for (const c of looksGender(hit) === "f" ? ["daughter", "\uB538"] : looksGender(hit) === "m" ? ["son", "\uC544\uB4E4"] : [])
+              found.set(c, (found.get(c) || new Set).add(hit));
+        }
+      }
+      const byWord = new Map, ofPerson = new Map;
+      for (const [word, set] of found) {
+        if (set.size !== 1)
+          continue;
+        const p = [...set][0];
+        byWord.set(looksNorm(word), p);
+        ofPerson.set(p, [...ofPerson.get(p) || [], word]);
+      }
+      return { byWord, ofPerson };
+    }
+    function worldLooksParts(text, people, overrides = {}, moreTexts = [], relations = [], opts = {}) {
+      const lines = [], cast = new Map, seen = new Set, entries = [];
+      const profiles = looksProfilesFrom([text, ...moreTexts]);
+      const kin = looksKinMap(people, relations);
+      const castNames = rpCastNames(text);
+      for (const raw of castNames.length ? castNames : opts.castNames || []) {
+        const clean = looksClean(raw), n = looksNorm(clean);
+        const direct = (people || []).find((e) => looksNorm(e.name) === n || (e.aliases || []).some((a) => looksNorm(a) === n));
+        const p = direct || kin.byWord.get(n) || null;
+        const key = p ? p.entityId || looksNorm(p.name) : n;
+        if (seen.has(key))
+          continue;
+        seen.add(key);
+        const name = p ? p.name : clean;
+        const look = personLooks(name, people, profiles);
+        const own = String(overrides[looksNorm(name)] || overrides[looksNorm(raw)] || "").toLowerCase();
+        const hair = own && /\b(?:hair|fur)\b/.test(own) ? "" : look.hair;
+        const eyes = own && /\beyes?\b/.test(own) ? "" : look.eyes;
+        const skin = own && /\bskin\b/.test(own) ? "" : look.skin;
+        const uniform = own && /uniform/.test(own) ? "" : look.uniform;
+        const slots = [hair && `${look.animal ? "fur" : "hair"}: ${hair} ${look.animal ? "fur" : "hair"}`, eyes && `eyes: ${eyes} eyes`, skin && `skin: ${skin} skin`, uniform && `uniform: ${uniform}`].filter(Boolean);
+        if (!slots.length)
+          continue;
+        const others = [];
+        const words = p ? kin.ofPerson.get(p) || [] : [];
+        for (const x of [...(p?.aliases || []).slice(0, 3), ...words, clean])
+          if (x && looksNorm(x) !== looksNorm(name) && !others.some((y) => looksNorm(y) === looksNorm(x)))
+            others.push(x);
+        lines.push(`${name}${others.length ? ` (${others.join(" \xB7 ")})` : ""} \u2014 ${slots.join(" / ")}`);
+        const ageNum = Number(String(p?.fields?.age || "").match(/\d{1,3}/)?.[0]);
+        const who = { name, animal: look.animal, hair, eyes, skin, gender: p ? looksGender(p) : "", age: Number.isFinite(ageNum) ? ageNum : NaN, kinEn: words.flatMap((w) => LOOKS_KIN_EN[w] || []) };
+        entries.push(who);
+        for (const x of [name, clean, ...p?.aliases || [], ...words, ...who.kinEn])
+          if (looksNorm(x) && !cast.has(looksNorm(x)))
+            cast.set(looksNorm(x), who);
+      }
+      if (!lines.length)
+        return { text: "", cast };
+      const piece = new Map;
+      for (const who of entries)
+        for (const w of [...String(who.name).split(/\s+/), ...who.kinEn]) {
+          const k = looksNorm(w);
+          if (k.length >= 2)
+            piece.set(k, piece.has(k) && piece.get(k) !== who ? null : who);
+        }
+      for (const [k, who] of piece)
+        if (who && !cast.has(k))
+          cast.set(k, who);
+      return {
+        cast,
+        text: [
+          "<world_archive_looks>",
+          "Fixed looks of the people in this scene, one person per line, from the World Archive, the NPC profiles in the story, or the encyclopedia, as Danbooru tags. Names in parentheses are other names or family titles of the same person. The character appearance reference wins where it already names these traits.",
+          "Copy each person's hair (fur for animals), eyes, and skin tags exactly from their own line. Never mix them with another person's line.",
+          ...opts.label ? [`In the image prompt, give each visible person their own "|" section. Begin it with @ and the name before the dash, for example "@Name, 1girl, ...", and include that person's hair, eyes, and skin tags in it. The server removes this label before the image is made.`] : [],
+          ...lines,
+          "</world_archive_looks>"
+        ].join(`
+`)
+      };
+    }
+    const looksIsColor = (w) => {
+      const x = w.toLowerCase();
+      return LOOKS_EN.has(x) || LOOKS_EN_MOD.has(x) || /^(?:light|dark|pale)-colou?red$/.test(x) || x.includes("-") && x.split("-").every((y) => LOOKS_EN.has(y) || LOOKS_EN_MOD.has(y));
+    };
+    const looksIsSkin = (w) => LOOKS_SKIN_EN.has(w.toLowerCase());
+    const LOOKS_FIX_COLOR = new Set("greying graying greyed streaked streaks streak highlights highlight ombre gradient multicolored multicoloured two-tone sun-kissed sunkissed tanned tan fair olive porcelain sandy sea raven mousy ashy dusky bronzed".split(" "));
+    const LOOKS_FIX_STYLE = new Set("long short medium very shoulder-length messy wavy curly straight tousled fluffy spiky slicked swept neat tied braided".split(" "));
+    const LOOKS_FIX_ALONE = new Set("ponytail updo bun bob braid braids bangs pigtails twintails".split(" "));
+    const looksFixWord = (w) => {
+      const x = w.toLowerCase();
+      return LOOKS_EN.has(x) || LOOKS_EN_MOD.has(x) || LOOKS_FIX_COLOR.has(x) || LOOKS_SKIN_EN.has(x) || x.includes("-") && x.split("-").some((y) => LOOKS_EN.has(y) || LOOKS_FIX_COLOR.has(y)) || /^(?:light|dark|pale)-colou?red$/.test(x);
+    };
+    function looksStripTag(raw, kind) {
+      const m = String(raw).match(/^(\s*)([{[(]*(?:-?\d+(?:\.\d+)?::)?)(.*?)((?:::)?[}\])]*)(\s*)$/s);
+      if (!m)
+        return raw;
+      const inner = m[3];
+      const noun = kind === "hair" ? /\b(?:hair|fur)\b/i : kind === "eyes" ? /\b(?:eyes?|irises)\b/i : /\bskin\b|-skinned\b/i;
+      if (!noun.test(inner))
+        return kind === "skin" && /^\s*tan(?:ned)?\s*$/i.test(inner) ? null : raw;
+      const words = inner.split(/[\s_/]+/).filter(Boolean);
+      if (kind === "skin" && /-skinned\b/i.test(inner)) {
+        const rest = words.filter((w) => !/-skinned$/i.test(w)).join(" ");
+        return rest ? `${m[1]}${m[2]}${rest}${m[4]}${m[5]}` : null;
+      }
+      if (!words.some((w) => !noun.test(w) && looksFixWord(w.replace(/[(),.]/g, ""))))
+        return raw;
+      if (kind !== "hair")
+        return null;
+      const plain = words.map((w) => w.toLowerCase().replace(/[(),.]/g, ""));
+      const alone = plain.filter((w) => LOOKS_FIX_ALONE.has(w)), style = plain.filter((w) => LOOKS_FIX_STYLE.has(w));
+      if (alone.length)
+        return `${m[1]}${m[2]}${[...style, ...alone].join(" ")}${m[4]}${m[5]}`;
+      return style.length ? `${m[1]}${m[2]}${style.join(" ")} hair${m[4]}${m[5]}` : null;
+    }
+    function looksFixSection(sec, who) {
+      const kinds = [["hair", who.hair], ["eyes", who.eyes], ["skin", who.skin]].filter(([, v]) => v);
+      const out = [];
+      let at = -1, removed = 0;
+      for (const raw of sec.split(",")) {
+        let t = raw;
+        for (const [kind] of kinds) {
+          if (t === null)
+            break;
+          const next = looksStripTag(t, kind);
+          if (next !== t) {
+            removed += 1;
+            if (at < 0)
+              at = out.length;
+          }
+          t = next;
+        }
+        if (t !== null && (t.trim() || sec.split(",").length === 1))
+          out.push(t);
+      }
+      const adds = kinds.map(([kind, v]) => ` ${v} ${kind === "hair" ? who.animal ? "fur" : "hair" : kind}`);
+      const seen = new Set(out.map((t) => t.trim().toLowerCase()));
+      const fresh = adds.filter((t) => !seen.has(t.trim().toLowerCase()));
+      out.splice(at >= 0 ? at : Math.min(1, out.length), 0, ...fresh);
+      let text = out.join(",");
+      if (!/^\s/.test(sec))
+        text = text.replace(/^\s+/, "");
+      return { text, swapped: Math.max(removed, fresh.length) };
+    }
+    const looksTagName = (t) => looksNorm(looksClean(String(t).replace(/^\s*[{[(]*(?:-?\d+(?:\.\d+)?::)?/, "").replace(/(?:::)?[}\])]*\s*$/, "")));
+    function looksLeadName(tag, cast) {
+      const t = String(tag).trim().replace(/^[{[(]*(?:-?\d+(?:\.\d+)?::)?/, "").replace(/(?:::)?[}\])]*$/, "");
+      const m = t.match(/^(.+?)\s+(?:on|in|at|to|near|by)\s+(?:the\s+)?(?:left|right|center|centre|middle|foreground|background)\b/i);
+      return m ? cast.get(looksNorm(looksClean(m[1]))) || null : null;
+    }
+    const looksSecGender = (sec) => {
+      const low = sec.split(",").map((t) => t.trim().toLowerCase());
+      const f = low.some((t) => /(?:^|\s)(?:1?girl|woman|female|lady|mother)(?:$|\s)/.test(t)), m = low.some((t) => /(?:^|\s)(?:1?boy|man|male|gentleman|father)(?:$|\s)/.test(t));
+      return f === m ? "" : f ? "f" : "m";
+    };
+    const looksHasColor = (sec) => sec.split(",").some((t) => ["hair", "eyes", "skin"].some((k) => looksStripTag(t, k) !== t));
+    function looksPairRows(parts, cast, sceneAt) {
+      const out = new Map;
+      const idx = parts.map((s, i) => s.trim() && i > sceneAt ? i : -1).filter((i) => i >= 0);
+      const nameOf = (sec) => {
+        const first = sec.split(",")[0];
+        return looksHasColor(sec) ? null : looksLeadName(first, cast) || cast.get(looksTagName(first)) || null;
+      };
+      for (let k = 0;k < idx.length; ) {
+        const names = [];
+        while (k + names.length < idx.length) {
+          const who = nameOf(parts[idx[k + names.length]]);
+          if (!who || names.includes(who))
+            break;
+          names.push(who);
+        }
+        if (!names.length) {
+          k += 1;
+          continue;
+        }
+        const rows = idx.slice(k + names.length, k + names.length * 2);
+        const fits = rows.length === names.length && rows.every((i, n) => {
+          const sec = parts[i], who = names[n], g = looksSecGender(sec);
+          if (nameOf(sec) || g && who.gender && g !== who.gender || !g && !looksHasColor(sec))
+            return false;
+          const other = looksSectionWho(sec, cast);
+          return !other || other.who === who;
+        });
+        if (fits) {
+          names.forEach((who, n) => {
+            out.set(idx[k + n], who);
+            out.set(rows[n], who);
+          });
+          k += names.length * 2;
+        } else
+          k += names.length;
+      }
+      return out;
+    }
+    function looksSectionWho(sec, cast) {
+      const m = sec.match(/^(\s*)@([^,|:\n@]{1,60}?)\s*(?:,\s*|$)/);
+      let body = sec;
+      if (m) {
+        const who = cast.get(looksNorm(looksClean(m[2])));
+        if (who)
+          return { who, body: m[1] + sec.slice(m[0].length) };
+        if (!(m[2].trim().toLowerCase() in LOOKS_KIN))
+          return null;
+        body = m[1] + sec.slice(m[0].length);
+      }
+      const tags = body.split(",");
+      const named = new Set;
+      for (const t of tags) {
+        if (looksIsColor(t.trim()))
+          continue;
+        const who = cast.get(looksTagName(t)) || looksLeadName(t, cast);
+        if (who)
+          named.add(who);
+      }
+      if (named.size === 1)
+        return { who: [...named][0], body };
+      if (named.size > 1)
+        return null;
+      const low = tags.map((t) => t.trim().toLowerCase());
+      if (low.some((t) => /(?:^|\s)(?:[2-9]|\d{2,})\s*(?:girls?|boys?|others?)\b|\b(?:multiple|group|crowd)\b/.test(t)))
+        return null;
+      const f = low.some((t) => /(?:^|\s)(?:1?girl|woman|female|lady)(?:$|\s)/.test(t)), b = low.some((t) => /(?:^|\s)(?:1?boy|man|male|gentleman)(?:$|\s)/.test(t));
+      if (f === b)
+        return null;
+      const text = low.join(" ");
+      const older = /\b(?:mature|middle-aged|older|elderly|aged|mother|father|mom|mum|dad)\b/.test(text), younger = /\b(?:young|teen|teenage|adolescent)\b/.test(text);
+      let list = [...new Set(cast.values())].filter((x) => x.gender === (f ? "f" : "m"));
+      if (older !== younger)
+        list = list.filter((x) => Number.isFinite(x.age) && (older ? x.age >= 35 : x.age < 35));
+      return list.length === 1 ? { who: list[0], body } : null;
+    }
+    function looksFixRun(prompt, cast) {
+      const parts = String(prompt).split("|");
+      const stats = { sections: parts.filter((x) => x.trim()).length, matched: 0, swapped: 0, merged: 0 };
+      const whoOf = new Map;
+      const sceneAt = parts.length > 1 ? parts.findIndex((x) => x.trim() && !x.split(",").every((t) => !t.trim() || /artist:/i.test(t))) : -1;
+      const paired = looksPairRows(parts, cast, sceneAt);
+      const out = parts.map((sec, i) => {
+        const got = paired.has(i) ? { who: paired.get(i), body: sec } : sec.trim() && (i > sceneAt || /^\s*@/.test(sec)) ? looksSectionWho(sec, cast) : null;
+        if (!got)
+          return sec;
+        stats.matched += 1;
+        const r = looksFixSection(got.body, got.who);
+        stats.swapped += r.swapped;
+        whoOf.set(got.who, [...whoOf.get(got.who) || [], i]);
+        return r.text;
+      });
+      for (const idx of whoOf.values()) {
+        if (idx.length < 2)
+          continue;
+        const last = idx[idx.length - 1], keep = out[last].split(","), seen = new Set(keep.map((t) => t.trim().toLowerCase()));
+        for (const i of idx.slice(0, -1)) {
+          for (const t of out[i].split(",")) {
+            const k = t.trim().toLowerCase();
+            if (k && !seen.has(k)) {
+              seen.add(k);
+              keep.push(t);
+            }
+          }
+          out[i] = null;
+          stats.merged += 1;
+        }
+        out[last] = keep.join(",");
+      }
+      return { prompt: stats.matched ? out.filter((x) => x !== null).join("|") : String(prompt), stats };
+    }
+    const looksFixPrompt = (prompt, cast) => looksFixRun(prompt, cast).prompt;
+    module.exports = { looksNorm, worldLooksParts, looksFixRun };
+  },
   "lib/inject.cjs": function(require2, module, exports, hostProcess, hostGlobal) {
     const { FIELDS, groupOfPlace } = require2("./store.cjs");
     const TT = require2("./timetable.cjs");
@@ -1375,7 +1947,9 @@ ${lines.join(`
         out.push({ from: p.original, to: p.translation });
         const a = p.original.trim().split(/\s+/);
         const b = p.translation.trim().split(/\s+/);
-        if (a.length === 2 && b.length === 2) {
+        const titleEn = /^(?:mr|mrs|ms|miss|mister|madam|lady|lord|sir|dr|doctor|prof|professor|captain|capt|rev|reverend)\.?$/i;
+        const titleKo = /(?:\uBD80\uC778|\uC5EC\uC0AC|\uC544\uAC00\uC528|\uC120\uC0DD\uB2D8|\uAD50\uC218\uB2D8|\uAD50\uC218|\uBC15\uC0AC\uB2D8|\uBC15\uC0AC|\uACBD|\uACF5\uC791|\uBC31\uC791|\uB0A8\uC791)$/;
+        if (a.length === 2 && b.length === 2 && !a.some((word) => titleEn.test(word)) && !b.some((word) => titleKo.test(word))) {
           for (let i = 0;i < 2; i++)
             if (a[i].length >= 3)
               out.push({ from: a[i], to: b[i] });
@@ -1394,13 +1968,13 @@ ${lines.join(`
       [/^(age|\uB098\uC774)$/, "age"],
       [/^(gender|sex|\uC131\uBCC4)$/, "gender"],
       [/^(species|race|\uC885\uC871|\uC885)$/, "species"],
-      [/^(appearance(andclothing)?|appearanceandoutfit|\uC678\uD615(\uACFC\uC637\uCC28\uB9BC)?|\uC678\uBAA8(\uC640\uC637\uCC28\uB9BC)?)$/, "appearance"],
-      [/^(demeanor(andkeypersonalitytraits)?|personality(traits)?|\uD0DC\uB3C4(\uC640\uC8FC\uC694\uC131\uACA9)?|\uC131\uACA9)$/, "personality"],
-      [/^(other(noteworthy)?details|notes|\uADF8\uBC16\uC5D0\uB208\uC5D0\uB744\uB294\uAC83|\uAE30\uD0C0)$/, "background"]
+      [/^(appearance(andclothing)?|appearanceandoutfit|\uC678\uD615(\uACFC\uC637\uCC28\uB9BC)?|\uC678\uBAA8(\uC640\uC637\uCC28\uB9BC|\uBC0F\uBCF5\uC7A5)?)$/, "appearance"],
+      [/^(demeanor(andkeypersonalitytraits)?|personality(traits)?|\uD0DC\uB3C4(\uC640\uC8FC\uC694\uC131\uACA9|\uBC0F\uC8FC\uC694\uC131\uACA9\uD2B9\uC131)?|\uC131\uACA9)$/, "personality"],
+      [/^(other(noteworthy)?details|notes|\uADF8\uBC16\uC5D0\uB208\uC5D0\uB744\uB294\uAC83|\uAE30\uD0C0(\uD2B9\uC774\uC0AC\uD56D)?)$/, "background"]
     ];
     const WORLD_LABELS = [[/^(subject|\uC8FC\uC81C|\uB300\uC0C1)$/, "subject"], [/^(type|\uC885\uB958)$/, "type"], [/^(establishedinformation|information|details|\uB0B4\uC6A9|\uD655\uC815\uB41C\uC815\uBCF4)$/, "info"]];
     const labelOf = (list, raw) => {
-      const k = squash(raw).replace(/[/:]/g, "");
+      const k = squash(String(raw || "").replace(/\s*[(\uFF08][^()\uFF08\uFF09]*[)\uFF09]/g, "")).replace(/[/:]/g, "");
       return list.find(([re]) => re.test(k))?.[1] || null;
     };
     function pairsOfLine(line, list) {
@@ -2105,6 +2679,7 @@ ${lines.join(`
     const G = require2("./vendor/glossary.cjs");
     const P = require2("./profile.cjs");
     const { assembleWorld, assembleLooks, onceOnly } = require2("./inject.cjs");
+    const IllustratorLooks = require2("./illustration-looks.cjs");
     const Search = require2("./search.cjs");
     const TAG = "[world-archive]";
     const PREFIX = "/api/world-archive";
@@ -2390,6 +2965,11 @@ ${s.slice(-3000)}
               const pc = s.applyProfiles(worldId, profiles, { pairs: glossary || [], story: storyOf(messages), says: X.saysValue, roomId, by: "profile", lang });
               job.added += pc.filter((c) => c.action === "create").length;
               job.changed += pc.filter((c) => c.action !== "create").length;
+              try {
+                await hostGlobal.__shellProfileSyncAfterArchive?.(roomId, part.batch.map((m) => m.id));
+              } catch (error) {
+                log(`chat ${roomId}: profile follow-up failed (${error?.message || error})`);
+              }
             }
             job.dropped += dropped.length;
             for (const d of dropped)
@@ -2690,6 +3270,52 @@ ${s.slice(-3000)}
       } catch (error) {
         log(`{{\uC138\uACC4\uC678\uD615}} for chat ${roomId}: ${error?.message || error}`);
         return "";
+      }
+    }
+    const illustratorCasts = new Map;
+    function illustratorLooks(context, labels = false) {
+      const chatId = String(context?.chatId || "");
+      try {
+        if (!chatId || hostGlobal.__shellWorldLooks)
+          return "";
+        illustratorCasts.delete(chatId);
+        const worldId = store().roomWorldId(chatId);
+        if (!worldId)
+          return "";
+        const doc = store().readEntities(worldId);
+        const recent = Array.isArray(context.recentMessages) ? context.recentMessages : [];
+        let text = String(context.mainResponse || "").trim();
+        for (let i = recent.length - 1;!text && i >= 0; i--)
+          if (recent[i]?.role === "assistant")
+            text = String(recent[i].content || "");
+        const earlier = recent.filter((m) => m?.role === "assistant" && String(m.content || "") !== text).reverse().map((m) => String(m.content || ""));
+        const overrides = {};
+        const map = context.memory?._illustratorImageAppearanceOverrides;
+        for (const c of context.characters || [])
+          if (map && typeof map[c.id] === "string")
+            overrides[IllustratorLooks.looksNorm(c.name)] = map[c.id];
+        const people = (doc.entities || []).filter((e) => e.type === "person" && e.status === "confirmed");
+        const ids = sceneIds(people, [text]);
+        const castNames = people.filter((e) => ids.has(e.entityId)).map((e) => e.name);
+        const parts = IllustratorLooks.worldLooksParts(text, people, overrides, earlier, doc.relations || [], { label: labels, castNames });
+        if (labels && parts.cast.size)
+          illustratorCasts.set(chatId, parts.cast);
+        while (illustratorCasts.size > 100)
+          illustratorCasts.delete(illustratorCasts.keys().next().value);
+        return parts.text;
+      } catch {
+        illustratorCasts.delete(chatId);
+        return "";
+      }
+    }
+    function illustratorFix(chatId, prompt) {
+      if (hostGlobal.__shellWorldLooks || typeof prompt !== "string")
+        return prompt;
+      try {
+        const cast = illustratorCasts.get(String(chatId || ""));
+        return cast?.size ? IllustratorLooks.looksFixRun(prompt, cast).prompt : prompt;
+      } catch {
+        return prompt;
       }
     }
     const reported = new Set;
@@ -3684,7 +4310,7 @@ ${list}` }], { maxTokens: 2000 });
       });
       log(`API ready at ${PREFIX} (data: ${dataDir()})`);
     }
-    module.exports = { memoryToday, organizeLang, worldLang, fillHairEyes, translateView, translateBack, trHash, readFromNow, pastCost, tidyCandidates, fillSpecies, gatherTimetables, gatherCalendar, fillPlaces, fillApplies, fillTopics, SPECIES_BATCH, CONTRACT, CONTRACT_FEATURES, KNOW_TYPES, roomRelations, entity, render, renderLooks, looks, attach, preview, routes, dataDir, runRoom, roomEntities, lookup, suggest, names, _test: { useApp: (a) => {
+    module.exports = { illustratorLooks, illustratorFix, memoryToday, organizeLang, worldLang, fillHairEyes, translateView, translateBack, trHash, readFromNow, pastCost, tidyCandidates, fillSpecies, gatherTimetables, gatherCalendar, fillPlaces, fillApplies, fillTopics, SPECIES_BATCH, CONTRACT, CONTRACT_FEATURES, KNOW_TYPES, roomRelations, entity, render, renderLooks, looks, attach, preview, routes, dataDir, runRoom, roomEntities, lookup, suggest, names, _test: { useApp: (a) => {
       appRef = a;
       memoryDays.clear();
     }, useStore, useEngine, branchOnSend, scheduleRoom, jobs, updateScene, sceneBeforeReply, scenes, glossaries } };
@@ -7099,8 +7725,16 @@ ${dd}`.slice(0, DESC_MAX);
               const TITLE = new Set(["madam", "madame", "mr", "mrs", "miss", "ms", "sir", "lady", "lord", "dr", "professor", "master", "mistress", "duke", "duchess", "the", "of", "\uAD50\uC218", "\uBD80\uC778", "\uC120\uC0DD", "\uACF5\uC791", "\uACBD", "\uC528"]);
               const words = [...new Set([p.name, kor].filter(Boolean).flatMap((n) => String(n).trim().split(/\s+/)).map(squashName).filter((w) => w.length >= 2 && !TITLE.has(w)))];
               const near = doc.entities.filter((x) => x.type === "person" && [x.name, ...x.aliases || []].some((n) => String(n).trim().split(/\s+/).map(squashName).some((w) => words.includes(w))));
-              if (near.length > 1)
-                continue;
+              if (near.length > 1) {
+                const originalWords = String(p.name).trim().split(/\s+/).map(squashName).filter((w) => w.length >= 2 && !TITLE.has(w));
+                const first = originalWords[0], last = originalWords.at(-1);
+                const surnameOnly = originalWords.length === 2 && /^[a-z][a-z'-]*$/.test(first) && /^[a-z][a-z'-]*$/.test(last) && first !== last && near.every((x) => {
+                  const matching = [x.name, ...x.aliases || []].flatMap((n) => String(n).trim().split(/\s+/).map(squashName)).filter((w) => originalWords.includes(w));
+                  return matching.length && matching.every((w) => w === last);
+                });
+                if (!surnameOnly)
+                  continue;
+              }
               if (near.length === 1) {
                 e = near[0];
                 const add = [kor, p.name].filter((n) => n && nameLike(n) && !keysOf(e).includes(squashName(n)) && !find(["person"], [n]));
@@ -9097,8 +9731,8 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 }
 
 // src/version.js
-var UPSTREAM_VERSION = "0.8.4-beta";
-var VERSION = "0.8.4-beta-lv.5-v4";
+var UPSTREAM_VERSION = "0.8.5-beta";
+var VERSION = "0.8.5-beta-lv.1-v1";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js

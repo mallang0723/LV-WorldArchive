@@ -1,11 +1,11 @@
 # 세계관 설정집 (Lumiverse) — `anon_world_lv`
 
 > **비공식 Lumiverse 이식판 · 원작 tlsiddl · 개인용 비공개**
-> - 원작: 세계관 설정집 / marinara-world-archive — 작성자 [tlsiddl](https://github.com/tlsiddl) — https://github.com/tlsiddl/marinara-world-archive (커밋 `87a4067`, 판 0.8.4-beta)
+> - 원작: 세계관 설정집 / marinara-world-archive — 작성자 [tlsiddl](https://github.com/tlsiddl) — https://github.com/tlsiddl/marinara-world-archive (커밋 `fd894c3`, 판 0.8.5-beta)
 > - 원작에 라이선스 표기가 없어 **공개·재배포하지 않는 개인용 이식**입니다. 원작에 대한 소유권을 주장하지 않으며, 원작자 · Lumiverse · Marinara와 관계가 없습니다. 이 저장소에는 라이선스 파일을 두지 않습니다.
-> - 판: `0.8.4-beta-lv.5-v4`
+> - 판: `0.8.5-beta-lv.1-v1`
 
-롤플레이 대화를 읽어 **인물 · 장소 · 집단 · 규칙 · 시스템 · 일정**을 근거 문장과 함께 정리하고, 프롬프트의 `{{world}}` 자리에 넣어 주는 확장입니다. 화면 · 서버 모듈은 원작을 **바이트 그대로** 가져와(`vendor/upstream/`) 쓰고, Lumiverse와 다른 부분만 `src/adapter/`가 메웁니다. 무엇이 없고 무엇이 대역인지는 [docs/marinara-world-archive-87a4067-parity.md](docs/marinara-world-archive-87a4067-parity.md) 맨 위에 있습니다.
+롤플레이 대화를 읽어 **인물 · 장소 · 집단 · 규칙 · 시스템 · 일정**을 근거 문장과 함께 정리하고, 프롬프트의 `{{world}}` 자리에 넣어 주는 확장입니다. 화면 · 서버 모듈은 원작을 **바이트 그대로** 가져와(`vendor/upstream/`) 쓰고, Lumiverse와 다른 부분만 `src/adapter/`가 메웁니다. 무엇이 없고 무엇이 대역인지는 [docs/marinara-world-archive-fd894c3-parity.md](docs/marinara-world-archive-fd894c3-parity.md) 맨 위에 있습니다.
 
 ## 쓰는 법
 
@@ -14,6 +14,8 @@
    확장 서랍의 「설정집」 탭 → **설정 → 「떠다니는 버튼 표시」**에서 버튼을 끌 수 있습니다(기본 ON). 변경은 새로고침 없이 즉시 반영되고 사용자별 확장 저장소에 저장됩니다. OFF여도 입력창 메뉴 「세계관 설정집」과 서랍의 열기 버튼은 그대로 사용할 수 있습니다. 다시 켜면 원작의 표시 규칙으로 돌아갑니다(기억 서재 연동이나 창이 열린 동안에는 숨김).
 3. **「프리셋에 자동으로 넣기」가 기본 ON입니다.** 확장 서랍의 설정에서 「떠다니는 버튼 표시」 옆에 있습니다. 프리셋 권한을 허용하면 현재 사용자의 모든 Loom 프리셋에 `🌍 World` 블록(`{{world}}`)을 넣습니다. 자동 넣기를 끈 경우에는 **프리셋에 `{{world}}`를 직접 넣습니다**(Lumiverse 매크로 이름은 영문 · 숫자 · `_` · `-`만 되어 원작의 `{{세계}}`는 그대로 매크로가 될 수 없습니다). 원작의 글자 `{{세계}}` · `{{세계외형}}`을 프리셋에 이미 써 두었다면 인터셉터가 같은 내용으로 채웁니다. 삽화용은 `{{world_looks}}`. 이걸 빠뜨리면 설정이 정리돼도 답변에 들어가지 않습니다.
 4. 데이터는 사용자별 확장 저장소(`world-archive/…`)에 원작과 같은 파일 모양으로 저장되고, 화면의 백업 내려받기 · 복원이 그대로 있습니다.
+
+이미지 생성 → Prompt Studio의 프롬프트 프리셋 글에 `{{world_looks}}`를 넣으면 장면 해석 모델이 등장인물 외형을 받는다. 장면 해석 모델은 이미지 생성 설정 맨 위 연결을 따른다(프리셋의 연결 선택은 무시됨).
 
 ## 프리셋에 자동으로 넣기
 
@@ -41,6 +43,14 @@ Lumiverse의 설치 API는 `https://` 주소만 받고, 이 저장소는 비공�
 
 ## 바뀐 점 (CHANGELOG)
 
+- **0.8.5-beta-lv.1-v1** — 원작 0.8.5-beta(`fd894c3`) 통이식. vendor 133개 파일과 sha256 핀 갱신, 새 삽화 라이브러리 포함, dist 재빌드. 기존 자동 삽입·영문 매크로 안내·1.3.0 UUID 검사·떠다니는 버튼 설정·서랍 탭 유지. 화면 앵커 13종·14곳과 JSON 파서 앵커 1곳은 그대로 적용되며 깨진 앵커·추가 화면 패치 없음. 서버 치환은 `process.` 7곳, `globalThis` 10곳(새 선택 훅 3곳 포함).
+
+| 원작 커밋 | PORT | SKIP / 호스트 대응 |
+|---|---|---|
+| `3bc2546` 프로필 누락 수정·설정집 삽화 외형 주입 | 프로필 라벨·같은 성 인물 처리, 삽화 외형 모듈, extension·런타임·lib·시험·설치기·문서 전체 원본 복사 | Marinara 서버 메모리 패치 실행·설치기 실행은 대상 없음. 외형 전달은 `{{world_looks}}`와 공식 이미지 생성 프리셋에 대응. 생성 후 태그 보정 함수는 번들 보존, Lumiverse 결과 자동 보정 훅은 아님. 세부 대응은 parity 맨 위 참조 |
+| `4d017d2` 배포·프로필 복구 기록 | 원작 개발 현황 문서 그대로 보존 | 원작 운영 배포·실데이터 복구 작업은 실행하지 않음 |
+| `fd894c3` 호칭 번역 혼입 수정 | 호칭을 포함한 이름은 전체 번역 쌍만 유지, 다른 이름에 조각 번역이 섞이지 않도록 원작 수정·회귀 시험 포함 | 없음 |
+
 - **0.8.4-beta-lv.5-v4** (미출시) — 설정집과 기억 서재 내 세계관 화면의 매크로 안내를 `{{world}}` · `{{world_looks}}`로 통일했습니다. 생성 시 문구 앵커만 치환하며 원본 바이트와 기존 한글 매크로 인터셉터 호환은 유지합니다.
 
 - **0.8.4-beta-lv.5-v3** (미출시) — 라디오 카테고리 밖에 삽입하여 Chat History와 기존 활성 상태를 보존합니다. 삭제한 블록은 다음 점검 때 재삽입됨을 안내했습니다. 일반 카테고리에서는 앵커의 그룹을 상속하고, 비활성화한 기존 블록의 중복 삽입을 방지합니다. 「프리셋에 자동으로 넣기」 추가(기본 ON). 삽입 ID를 사용자별로 기록하며 OFF에서는 직접 넣은 원문 블록만 제거합니다. 별도 자동 주입 확장과의 중복을 피합니다. **새 `presets` 권한 요청이 표시되므로 허용해야 동작합니다.** 원본 파일과 크레딧은 그대로입니다. UUID 호환 수정이 `0.8.4-beta-lv.4`로 출시되어 자동 삽입 작업의 기존 `0.8.4-beta-lv.4-v1` 번호를 변경했습니다.
@@ -59,13 +69,13 @@ Lumiverse의 설치 API는 `https://` 주소만 받고, 이 저장소는 비공�
 ## 만드는 사람을 위해
 
 ```sh
-npm test               # 원본 검사(verify:original) + 이식 시험 + 원작 시험 292개(vendor 안, 원본 그대로)
+npm test               # 원본 검사(verify:original) + 이식 시험 + 원작 시험 308개(vendor 안, 원본 그대로)
 npm run build          # dist/backend.js · dist/frontend.js (Bun)
 npm run verify:original
 PLAYWRIGHT_MODULE=… CHROMIUM_BIN=… npm run qa:browser
 ```
 
-- `vendor/upstream/` — 원작 커밋 `87a4067`의 모든 파일, 바이트 그대로. `vendor/PINS.json`이 파일마다 sha256을 핀으로 가지고, `verify:original`이 원작 저장소 사본(있으면)과도 비교합니다. 이 폴더는 고치지 않습니다. Git 호출 없이 고정 SHA-256만 검사하려면 `UPSTREAM_WORLD=0 npm run verify:original`을 사용합니다(시험·빌드에도 같은 환경변수 적용 가능).
+- `vendor/upstream/` — 원작 커밋 `fd894c3`의 모든 파일 133개, 바이트 그대로. `vendor/PINS.json`이 파일마다 sha256을 핀으로 가지고, `verify:original`이 원작 저장소 사본(있으면)의 고정 커밋 Git 객체와도 비교합니다. 사본의 HEAD·작업 트리는 바꾸지 않습니다. 이 폴더는 고치지 않습니다. Git 호출 없이 고정 SHA-256만 검사하려면 `UPSTREAM_WORLD=0 npm run verify:original`을 사용합니다(시험·빌드에도 같은 환경변수 적용 가능).
 - `scripts/generate-lib.mjs` · `generate-screen.mjs` — 원작을 감싸는 생성물(`src/generated/`). 서버의 세어 둔 이름 바꾸기 둘(`process.`, `globalThis`)과 화면 문구 앵커 13종(14곳)만 생성 시 치환합니다. 화면 패치 목록은 parity 문서에 있습니다.
 - `src/adapter/` — 호스트 차이: 저장소(vfs), 대화 읽기·모델 호출(engine), 사용자별 인스턴스(instance), 확장끼리 통로(interop), 화면 통로(link).
 - 시험 · 검수 기록: `docs/`.

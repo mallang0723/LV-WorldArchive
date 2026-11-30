@@ -22,10 +22,10 @@ test('every route of the original is mounted on the router (same method, same pa
 });
 
 // When the original is updated, the renamed `process.` / `globalThis` spots are counted again by hand (R5 of the 0.8.3-beta-lv.1 review):
-// the only place is service.cjs, 7 + 7; a change here means a new use to look at, not just to re-pin.
-test('the renames (process. / globalThis) happen only where they were checked: service.cjs 7 + 7', async () => {
+// the only place is service.cjs, 7 + 10; a change here means a new use to look at, not just to re-pin.
+test('the renames (process. / globalThis) happen only where they were checked: service.cjs 7 + 10', async () => {
     const { generateLib } = await import('../scripts/generate-lib.mjs');
     const counts = generateLib();
     const hit = Object.entries(counts).filter(([, c]) => c.process || c.globalThis).map(([m, c]) => `${m}:${c.process}/${c.globalThis}`);
-    assert.deepEqual(hit, ['service:7/7']);
+    assert.deepEqual(hit, ['service:7/10']);
 });

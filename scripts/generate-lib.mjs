@@ -11,7 +11,7 @@ import { verify } from './verify-original.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const LIB = 'vendor/upstream/world-archive/lib/';
-export const MODULES = ['calendar', 'extract', 'inject', 'names', 'profile', 'roster', 'same', 'search', 'service', 'store', 'timetable', 'vendor/glossary', 'vendor/sentences', 'vendor/storydate'];
+export const MODULES = ['calendar', 'extract', 'illustration-looks', 'inject', 'names', 'profile', 'roster', 'same', 'search', 'service', 'store', 'timetable', 'vendor/glossary', 'vendor/sentences', 'vendor/storydate'];
 
 export function transform(text, name) {
     const a = (text.match(/\bprocess\./g) || []).length;

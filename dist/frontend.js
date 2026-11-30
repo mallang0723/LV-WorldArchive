@@ -294,7 +294,7 @@ function createSettingsCard({ link, doc, setFloatingButtonVisible, getAutoInsert
 }
 
 // src/version.js
-var VERSION = "0.8.4-beta-lv.5-v4";
+var VERSION = "0.8.5-beta-lv.1-v1";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/auto-insert-client.js
@@ -362,7 +362,7 @@ function runScreen(fetch, localStorage) {
     const EMBEDDED = typeof __WORLD_ARCHIVE_EMBEDDED__ !== "undefined" && __WORLD_ARCHIVE_EMBEDDED__ === true;
     if (!EMBEDDED && document.getElementById("marinara-world-archive-root"))
       return;
-    const VERSION = "0.8.4-beta";
+    const VERSION = "0.8.5-beta";
     const PANEL_CONTRACT = 2;
     const UPDATE_MSG = "세계관 칸을 쓰려면 기억 서재(또는 설정집)를 업데이트해 주세요. 지금은 보기만 할 수 있습니다.";
     const BASE = "/api/world-archive";

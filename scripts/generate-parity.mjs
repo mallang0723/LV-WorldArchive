@@ -1,9 +1,9 @@
-// Writes docs/marinara-world-archive-87a4067-parity.md: the manual parts (없음 / 대역 / how each host difference is met) plus the
+// Writes docs/marinara-world-archive-fd894c3-parity.md: the manual parts (없음 / 대역 / how each host difference is met) plus the
 // tables made from the pinned original itself (every button handler of the screen, every route of the server module), so a row cannot be
 // forgotten. tests/parity.test.js checks that every row's id is in the built extension.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { VERSION } from '../src/version.js';
+import { VERSION, UPSTREAM_VERSION } from '../src/version.js';
 import { SCREEN_TEXT_PATCHES } from './generate-screen.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -21,7 +21,7 @@ export const routes = () => [...svc.matchAll(/r\.(get|post|put|patch|delete)\('(
 
 export function generateParity() {
     const b = buttons(), r = routes();
-    const doc = `# 세계관 설정집 0.8.4-beta (원작 ${pins.commit.slice(0, 7)}) → Lumiverse 이식 동등성 표
+    const doc = `# 세계관 설정집 ${UPSTREAM_VERSION} (원작 ${pins.commit.slice(0, 7)}) → Lumiverse 이식 동등성 표
 
 원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 \`${pins.commit}\` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
 이식판: \`${VERSION}\`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 \`scripts/generate-parity.mjs\`가 원작 파일에서 뽑아 만들고, \`tests/parity.test.js\`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
@@ -37,10 +37,13 @@ export function generateParity() {
 | manifest \`marinara.personal-extension\` (\`full_page_access\`, \`enabled:false\`) | Marinara 개인 확장 형식. Lumiverse는 \`spindle.json\` |
 | 프리셋 「프롬프트 구성」 보기에서 \`{{세계}}\` 섹션 확인(README 3) | Marinara 화면. Lumiverse는 자기 프롬프트 미리보기가 같은 일을 함(확장 쪽 기능 아님) |
 
+Marinara 전용 삽화 훅 4개(\`illustrator\`, \`illustratorManual\`, \`illustratorFix\`, \`illustratorFixRetry\`)도 런타임 원문에 보존했습니다. Lumiverse에는 이 훅이 패치할 Marinara 서버 파일이 없으며, 외형 전달은 아래 프리셋 매크로 경로로 대응합니다. 원작의 생성 후 태그 보정은 라이브러리에 포함되어 있지만 Lumiverse 이미지 생성 결과에 자동으로 적용되는 훅은 아닙니다. 셸 전용 \`__shellProfileSyncAfterArchive\` · \`__shellWorldLooks\`는 선택 훅이며, 셸이 없는 Lumiverse에서는 원작의 독립 실행 경로를 따릅니다.
+
 ### 대역 (같은 일을 하지만 호스트 쪽 수단이 다름)
 | 원작 | 이식판의 대역 | 확인 |
 |---|---|---|
 | 매크로 \`{{세계}}\` · \`{{세계외형}}\` (서버 매크로 엔진에 글자 바꾸기 끼움) | **\`{{world}}\` · \`{{world_looks}}\`** 매크로(원작이 원래 받는 영어 이름, Lumiverse 매크로 이름은 영문·숫자·\`_\`·\`-\`만 됨) **+ 인터셉터가 프롬프트 안의 \`{{세계}}\` · \`{{세계외형}}\` 를 채움.** 실제 Lumiverse 프롬프트 조립(드라이런, 모델 호출 없음)에서 \`{{세계}}\`가 \`{{::세계}}\`로 바뀌어 남는 것을 확인해 두 모양 모두 채움 | ✅ 드라이런으로 \`{{::세계}}\` 관측 · ✅ 시험(\`tests/backend.test.js\`) · ⚠️ 프리셋 글에서도 같은 모양으로 남는지는 채팅 글로만 관측 |
+| 삽화 외형 주입 (0.8.5, \`illustration-looks.cjs\` · 삽화 실행/재시도 훅) | **\`{{world_looks}}\` + 공식 이미지 생성 프롬프트 프리셋**. 이미지 생성 → Prompt Studio의 프롬프트 프리셋 글에 매크로를 넣으면 장면 해석 모델이 등장인물 외형을 받음. 모델은 이미지 생성 설정 맨 위 연결을 따름(프리셋의 연결 선택은 무시됨). 별도 이미지 생성 호출은 추가하지 않음 | ✅ 공식 프리셋에서 매크로 펼침 확인(사용자가 제공한 확인 결과) · ✅ 이식 매크로 시험 · 새 라이브러리 15개 전부 포함 |
 | 서버 훅 \`preHandler /api/generate\` (답변 전 장면 파악, 1.5초) | 매크로 안에서 같은 훅을 불러 장면을 먼저 파악하고(비동기 매크로, 호스트가 5초까지 기다림), 인터셉터는 사용자 메시지를 \`userMessage\`로 넘김 | ✅ 시험 |
 | 서버 훅 \`onResponse /api/generate\` (답변 뒤 6메시지마다 읽기 예약) | \`GENERATION_ENDED\` 이벤트 → 마지막 메시지 몇 개만 다시 읽고(tail) 원작의 같은 훅 호출 | ✅ 시험 |
 | 서버 훅 \`onSend /api/chats/:id/branch\` (가지 채팅이 세계관 이어받음) · \`DELETE /api/chats/:id\` (연결 지움) | \`CHAT_FORKED\` · \`CHAT_DELETED\` 이벤트 → 원작의 같은 훅 호출 | ✅ 시험 |
@@ -56,7 +59,7 @@ export function generateParity() {
 | \`GET /api/chats/:id\` (채팅 이름) | 백엔드 라우터가 \`chats.get\`으로 \`{ id, name }\` 답함 | ✅ 시험 |
 | 매크로 결과 안의 \`{{\` \`}}\` | 호스트가 매크로 결과를 다시 풀어 읽으므로 글 속 \`{{ }}\` 사이에 폭 없는 공백 한 글자를 끼움(글자 모양은 그대로) | ✅ 시험 |
 | 기억 서재가 문서에 다는 깃발 \`data-memory-world-tab="on"\` (원작 \`tabShown()\`: 켜져 있으면 떠 있는 티켓 버튼을 숨김, 2초마다 다시 읽음) | **있음(원작대로) — 관리자 결정 2026-11-24.** 기억 서재가 깃발을 달면 티켓 버튼은 원작처럼 숨음. 그동안은 아래 「우리 추가 기능」의 입력창 메뉴·서랍 탭, 기억 서재의 「세계관」 칸, Ctrl+K로 연다 | ✅ 브라우저 QA(깃발 켜면 숨음 · 꺼지면 돌아옴) · ✅ 7880 |
-| 확장 서랍(boricha417)에 담김 | Lumiverse엔 그 서랍이 없음. 원작의 **WORLD ARCHIVE 티켓 버튼**(끌어서 옮기기 포함)은 원작 코드 그대로 뜨고, 덤으로 Ctrl+K 「세계관 설정집 열기」 명령이 같은 버튼을 누름 | ✅ 브라우저 QA |
+| 확장 서랍에 담김 | Lumiverse엔 그 서랍이 없음. 원작의 **WORLD ARCHIVE 티켓 버튼**(끌어서 옮기기 포함)은 원작 코드 그대로 뜨고, 덤으로 Ctrl+K 「세계관 설정집 열기」 명령이 같은 버튼을 누름 | ✅ 브라우저 QA |
 
 ### 우리 추가 기능 (원작에 없음 — 이식판이 원작 화면 위에 더한 것, 원작 화면은 그대로)
 원작의 티켓 버튼이 숨거나(기억 서재와 함께일 때) 손이 닿지 않아도 설정집에 갈 수 있도록 길을 더했습니다. 모두 원작의 \`#launch\` 버튼을 누르는 것과 같고(창이 이미 열려 있으면 건드리지 않음), 코드는 \`src/adapter/entries.js\`입니다.
@@ -66,23 +69,25 @@ export function generateParity() {
 | 입력창 메뉴 「세계관 설정집」 (\`registerInputBarAction\`) | 누르면 설정집 창을 엶 | ✅ 시험(\`tests/entries.test.js\`) |
 | 확장 서랍 「설정집」 탭 (\`registerDrawerTab\`) + 「세계관 설정집 열기」 버튼 | 누르면 설정집 창을 엶 | ✅ 시험 |
 | 서랍 설정 「떠다니는 버튼 표시」 | 기본 ON. OFF는 어댑터의 hidden 및 CSS로만 버튼을 숨김(원작의 주기적 갱신 뒤에도 숨김). 사용자별 확장 저장소에 저장하고 새로고침 없이 즉시 반영. 입력창 메뉴·서랍 열기는 유지. ON은 기억 서재 연동·열린 창의 원작 숨김 규칙을 유지 | ✅ 시험(\`tests/settings.test.js\`: 기본값·즉시 반영·재시작 복원·사용자 분리·두 진입·저장 실패·빠른 전환) |
-| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v4, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 앵커 이웃의 그룹을 상속하되 라디오 카테고리는 경계 밖에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(\`tests/auto-insert.test.js\` · \`tests/settings.test.js\` · \`tests/uuid.test.js\`) |
+| 서랍 설정 「프리셋에 자동으로 넣기」 | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 앵커 이웃의 그룹을 상속하되 라디오 카테고리는 경계 밖에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(\`tests/auto-insert.test.js\` · \`tests/settings.test.js\` · \`tests/uuid.test.js\`) |
 | Ctrl+K 「세계관 설정집 열기」 (0.8.3 이후) | 같은 버튼을 누름 | ✅ 브라우저 QA |
 
 ### 앵커(생성) 변환 — 원작 파일은 바이트 그대로, 생성물에서만
 \`scripts/generate-lib.mjs\`, \`scripts/generate-screen.mjs\`가 만들고 \`src/generated/\`에 둠(git 제외). 원작 파일 어디에도 손대지 않음.
 | 대상 | 변환 | 횟수 |
 |---|---|---|
-| 서버 모듈 14개(\`lib/*.cjs\`, \`lib/vendor/{glossary,sentences,storydate}.cjs\`) | 모듈마다 함수 하나로 감쌈(사용자마다 별개의 모듈 사본). \`process.\` → \`hostProcess.\`(Lumiverse 확장 검사가 \`process.env\` 글자를 거절), \`globalThis\` → \`hostGlobal\`(원작이 \`globalThis.__marinaraWorldArchive\`에 매다는 것을 사용자별 객체로) | service.cjs에서 7 + 7, 나머지 0 |
+| 서버 모듈 15개(\`lib/*.cjs\`, \`lib/vendor/{glossary,sentences,storydate}.cjs\`) | 모듈마다 함수 하나로 감쌈(사용자마다 별개의 모듈 사본). \`process.\` → \`hostProcess.\`(Lumiverse 확장 검사가 \`process.env\` 글자를 거절), \`globalThis\` → \`hostGlobal\`(원작이 \`globalThis.__marinaraWorldArchive\`에 매다는 것을 사용자별 객체로) | service.cjs에서 7 + 10, 나머지 0 |
 | \`lib/vendor/engine.cjs\` | 넣지 않음(Marinara 서버 코드를 불러오는 파일). 원작 자신의 \`_test.useEngine\`으로 \`src/adapter/engine.js\`를 끼움. 이 파일에서 \`parseJsonObject\` 함수 하나만 같은 글자 그대로 잘라 씀(앵커로 정확히 1곳) | 1 |
 | \`extension/extension.js\` | 함수 \`runScreen(fetch, localStorage)\`로 감싸고 아래 표시 문구 앵커만 치환. 안내·라벨·title·aria-label·미리보기 제목 및 기억 서재 내 세계관 요약 포함. 동작과 한글 매크로 인터셉터는 유지 | 13종, 14곳 |
 
-#### 화면 문구 패치 목록 (0.8.4-beta-lv.5-v4)
+#### 화면 문구 패치 목록 (${VERSION})
 각 앵커의 원문 출현 횟수가 아래 값과 다르면 생성·빌드를 중단합니다. 주석은 유지하며, \`tests/original.test.js\`는 치환을 되돌리면 원문과 바이트가 같음을 확인합니다. \`tests/screen-text.test.js\`는 생성 화면과 모든 프런트엔드 번들의 비주석 문구 및 접근성 속성에서 한글 매크로가 남지 않는지 검사합니다. 등록 매크로 설명도 영문 이름을 사용합니다. 이 저장소가 등록하는 매크로는 \`world\` · \`world_looks\`이며 기억 서재 자체의 매크로·화면은 별도 확장 소스입니다.
 
 | 원문 앵커 | 생성 화면 | 횟수 |
 |---|---|---|
 ${SCREEN_TEXT_PATCHES.map(([before, after, count]) => '| \`' + before + '\` | \`' + after + '\` | ' + count + ' |').join('\n')}
+
+0.8.5 앵커 점검: 위 화면 앵커 **13종·14곳 전부 기존 값 그대로** 적용되며 역치환 바이트 비교를 유지합니다. \`parseJsonObject\` 앵커 1곳도 그대로입니다. 깨진 앵커·추가 화면 패치는 **0개**입니다. 서버 치환은 \`process.\` 7곳 유지, \`globalThis\` 7→10곳으로 늘었습니다. 새 3곳은 프로필 후처리 선택 훅 1곳과 삽화의 셸 우선 확인 2곳이며, 모두 기존 사용자별 \`hostGlobal\` 치환으로 처리합니다. 새 \`illustration-looks.cjs\`는 치환 0곳으로 원문 전체를 포함합니다.
 
 UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화면에는 금지된 UUID 접근이 없습니다. 어댑터 요청 ID 생성만 공통 \`newId(ctx)\`로 교체하며, 설정 시 받은 컨텍스트의 \`ctx.uuid.v4()\`를 우선 사용하고 없으면 \`crypto.getRandomValues()\`로 RFC4122 v4를 만듭니다. 원작 파일과 백엔드 UUID 호출은 유지합니다. \`tests/uuid.test.js\`와 빌드 검사가 프런트엔드 번들의 직접 접근 재발을 차단합니다.
 
@@ -93,7 +98,14 @@ UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화�
 
 ## 원작이 그대로 도는 것 (생성 화면·서버 모듈에 원문 포함)
 - 화면(표시 문구 앵커 치환 외 원문 유지) \`extension/extension.js\` ${ext.split('\n').length}줄 전체, 서버 모듈 \`lib/*.cjs\` 전체. 아래 표의 모든 행은 **있음**(원작 코드가 그대로 실행됨).
-- 원작 시험 \`tests/*.test.cjs\` 292개는 vendor 안에서 **원본 그대로** 돌려 통과(\`npm run test:upstream\`). 설치기 시험(\`install*.test.cjs\` 4개)과 preload 시험(\`runtime.test.cjs\`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
+- 원작 시험 \`tests/*.test.cjs\` 308개는 vendor 안에서 **원본 그대로** 돌려 통과(정규 명령: \`npm run test:upstream\`). 설치기 시험(\`install*.test.cjs\` 4개)과 preload 시험(\`runtime.test.cjs\`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
+
+### 이번 판 검증 (0.8.5-beta-lv.1-v1)
+- 이식 시험 74개 + 원작 시험 308개 = **382개 통과**, 실패·건너뜀 0개. 정규 \`npm test\`의 두 시험 glob에 속한 54개 파일을 모두 실행했습니다.
+- 실행 환경의 Node 자식 프로세스 \`EPERM\` 때문에 파일마다 별도 프로세스로 격리했습니다. Node의 \`--test --test-isolation=none\`으로 50개 파일, 자식 프로세스가 필요한 원작 설치기 시험 4개 파일은 Bun으로 실행했습니다. 시험 내용·판정 기준은 바꾸지 않았습니다. 최초 Bun 일괄 실행에서 원작 preload 시험 1개가 런타임 호환 문제로 실패했고, 해당 시험을 포함한 전체 범위를 위 방식으로 재실행해 통과했습니다.
+- \`bun scripts/verify-original.mjs\`: 원작 고정 커밋의 133개 Git 객체와 바이트 비교. \`UPSTREAM_WORLD=0 node scripts/verify-original.mjs\`: SHA-256·파일 목록 검사. 변조·누락·추가 파일을 거부하는 회귀 시험도 통과했습니다.
+- \`bun scripts/build.mjs\`: dist 두 파일 재빌드, 백엔드 정적 검사 및 Lumiverse 1.3.0 프런트 UUID 검사 통과. 97개 버튼·화면 동작과 62개 서버 경로 보존 확인.
+- 표의 브라우저 QA 표시는 이전 판의 확인 기록입니다. 이번 작업은 네트워크 없이 진행했으며 브라우저 QA와 Marinara 실엔진 전용 \`engine-illustrator.integration.cjs\`는 실행하지 않았습니다. 공식 이미지 생성 프리셋의 매크로 펼침·연결 선택은 사용자가 제공한 확인 결과입니다.
 
 ## 버튼·화면 동작 (${b.length}개, 원작 \`extension.js\`의 \`data-act\` · 폼 동작 처리기)
 | id | 원작 표시(첫 글자) | 이식판 |
@@ -121,12 +133,15 @@ ${r.map(x => `| \`${x}\` | 있음 (라우터에 그대로 올림, 같은 처리�
 | 프롬프트 넣기: 고정 → 장면 인물 → 규칙·시스템 → 자세히 → 나머지, 글자 수, 「늘 먼저 넣기」 | 있음 (\`inject.cjs\` 그대로) · 매크로 이름은 대역 |
 | 삽화용 \`{{세계외형}}\` | 대역 (\`{{world_looks}}\` + 인터셉터) |
 | NPC \`<npc_profile>\` 블록 읽기 | 있음 (\`profile.cjs\` 그대로) |
+| 프로필 누락 복구 (0.8.5): 괄호 설명이 붙은 라벨·한국어 라벨 변형·같은 성의 새 인물 | 있음 (\`profile.cjs\` · \`store.cjs\` 원문, 모호한 짧은 이름은 계속 추측하지 않음) |
+| 호칭 번역 오염 방지 (0.8.5): Mrs/교수/부인 등을 이름 조각으로 번역하지 않음 | 있음 (\`names.cjs\` 원문, 전체 이름 쌍은 보존) |
+| 삽화 외형 주입 (0.8.5): 공식 프리셋으로 등장인물 외형 전달 | 대역 (\`{{world_looks}}\`, 위 대역 표의 연결 선택 규칙 참조). 원작의 외형 추출·태그 보정 라이브러리도 번들에 포함 |
 | 기억 서재 연동 계약 v2 (\`roomEntities\`·\`lookup\`·\`suggest\`·\`names\`·\`roomRelations\`·\`entity\`, \`GET /status\`의 contract·features) | 대역 (rpcPool 끝점, \`docs/memory-library-interop.md\`) |
 | 기억 서재 안 「세계관」 칸(임베디드 화면) | 이 확장은 원작 화면을 단독으로만 띄움(원작의 EMBEDDED 모드 코드는 들어 있으나 쓰지 않음). 칸은 기억 서재 쪽이 자기 사본 화면으로 보여 주며 서버 통신만 이 확장으로 연결(\`docs/memory-library-interop.md\`) |
-| 화면·서버 판 불일치 알림 | 있음 (서버 판 \`0.8.4-beta\` = 화면 판, 이식판 접미사는 \`ext/info\`에만 노출) |
+| 화면·서버 판 불일치 알림 | 있음 (서버 판 \`${UPSTREAM_VERSION}\` = 화면 판, 이식판 접미사는 \`ext/info\`에만 노출) |
 | 로그인·접근 제한(Marinara) | 대역: Lumiverse 로그인(사용자 인증) · 요청마다 사용자 id를 받아 사용자별 저장소만 읽음 |
 `;
-    writeFileSync(`${ROOT}docs/marinara-world-archive-87a4067-parity.md`, doc);
+    writeFileSync(`${ROOT}docs/marinara-world-archive-fd894c3-parity.md`, doc);
     return { buttons: b.length, routes: r.length };
 }
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) console.log(JSON.stringify(generateParity()));

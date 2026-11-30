@@ -25,7 +25,7 @@ async function world(rpc, f, chat = 'chat-a') {
 test('status: the screen compares the server version with its own (the upstream one, no -lv suffix)', async () => {
     const { rpc, stop } = await boot();
     const s = data(await rpc('GET', 'world-archive/status'));
-    assert.equal(s.version, '0.8.4-beta');
+    assert.equal(s.version, '0.8.5-beta');
     assert.equal(s.contract, 2);
     await stop();
 });
@@ -51,6 +51,26 @@ test('{{world}} macro answers with the original render, per room', async () => {
     assert.match(text, /하루/);
     assert.equal(await m.handler({ chatId: 'chat-none', userId: U }), '');
     await stop();
+});
+
+test('{{world_looks}} supplies scene appearances to a preset and stays scoped to the chat owner', async () => {
+    const { f, rpc, stop } = await boot();
+    try {
+        f.addMessages('chat-a', [{ role: 'assistant', content: '하루는 빵집 문을 열었다.' }]);
+        const w = await world(rpc, f);
+        data(await rpc('POST', `world-archive/worlds/${w.worldId}/entities`, {
+            type: 'person', name: '서아', fields: { appearance: '금발에 초록 눈' },
+        }));
+        const macro = f.macros.get('world_looks');
+        const text = await macro.handler({ chatId: 'chat-a' });
+        assert.match(text, /하루/);
+        assert.match(text, /검은 머리/);
+        assert.doesNotMatch(text, /서아|금발/);
+        assert.equal(await macro.handler({ chatId: 'chat-none', userId: U }), '');
+        assert.doesNotMatch(await macro.handler({ chatId: 'chat-a', userId: 'u2' }), /하루|검은 머리/);
+        assert.ok(f.state.messageReads.every(r => r && (r.limit != null || r.tail != null)));
+        assert.equal(f.state.modelCalls.length, 0);
+    } finally { await stop(); }
 });
 
 test('the original spelling {{세계}} / {{세계외형}} is filled by the interceptor', async () => {
