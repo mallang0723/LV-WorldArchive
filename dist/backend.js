@@ -9098,7 +9098,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.4-beta";
-var VERSION = "0.8.4-beta-lv.5-v2";
+var VERSION = "0.8.4-beta-lv.5-v3";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9279,6 +9279,21 @@ function groupAtIndex(blocks, index) {
   }
   return null;
 }
+function outsideRadioGroup(blocks, index, group, aboveAnchor) {
+  const start = blocks.findIndex((b) => b.id === group && b.marker === "category" && b.categoryMode === "radio");
+  if (start === -1)
+    return { index, group };
+  let first = start, end = start + 1, category = null;
+  blocks.forEach((b, i) => {
+    if (b.marker === "category")
+      category = b.id;
+    else if ((b.group === undefined ? category : b.group) === group) {
+      first = Math.min(first, i);
+      end = Math.max(end, i + 1);
+    }
+  });
+  return { index: aboveAnchor || index - first <= end - index ? first : end, group: null };
+}
 function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
   const owned = new Set(ownedIds);
   if (!enabled) {
@@ -9312,6 +9327,8 @@ function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
       index = entry.index + 1;
     }
   }
+  const placement = outsideRadioGroup(blocks, index, groupAtIndex(blocks, Math.min(index, blocks.length - 1)), !!target);
+  index = placement.index;
   const block = {
     id: makeId(),
     name: "\uD83C\uDF0D World",
@@ -9324,7 +9341,7 @@ function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
     isLocked: false,
     color: null,
     injectionTrigger: [],
-    group: groupAtIndex(blocks, Math.min(index, blocks.length - 1))
+    group: placement.group
   };
   return { blocks: [...blocks.slice(0, index), block, ...blocks.slice(index)], inserted: block.id };
 }

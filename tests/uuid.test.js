@@ -90,7 +90,7 @@ test('every built frontend bundle is free of blocked UUID access', () => {
 });
 
 test('release version agrees across manifests and both bundles', () => {
-    assert.equal(VERSION, '0.8.4-beta-lv.5-v2');
+    assert.equal(VERSION, '0.8.4-beta-lv.5-v3');
     for (const file of ['package.json', 'spindle.json']) {
         assert.equal(JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')).version, VERSION);
     }

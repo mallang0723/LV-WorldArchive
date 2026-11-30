@@ -65,7 +65,7 @@ export function generateParity() {
 | 입력창 메뉴 「세계관 설정집」 (\`registerInputBarAction\`) | 누르면 설정집 창을 엶 | ✅ 시험(\`tests/entries.test.js\`) |
 | 확장 서랍 「설정집」 탭 (\`registerDrawerTab\`) + 「세계관 설정집 열기」 버튼 | 누르면 설정집 창을 엶 | ✅ 시험 |
 | 서랍 설정 「떠다니는 버튼 표시」 | 기본 ON. OFF는 어댑터의 hidden 및 CSS로만 버튼을 숨김(원작의 주기적 갱신 뒤에도 숨김). 사용자별 확장 저장소에 저장하고 새로고침 없이 즉시 반영. 입력창 메뉴·서랍 열기는 유지. ON은 기억 서재 연동·열린 창의 원작 숨김 규칙을 유지 | ✅ 시험(\`tests/settings.test.js\`: 기본값·즉시 반영·재시작 복원·사용자 분리·두 진입·저장 실패·빠른 전환) |
-| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v2, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 앵커 이웃의 그룹을 상속하며, 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(\`tests/auto-insert.test.js\` · \`tests/settings.test.js\` · \`tests/uuid.test.js\`) |
+| 서랍 설정 「프리셋에 자동으로 넣기」 (0.8.4-beta-lv.5-v3, 미출시) | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 앵커 이웃의 그룹을 상속하되 라디오 카테고리는 경계 밖에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(\`tests/auto-insert.test.js\` · \`tests/settings.test.js\` · \`tests/uuid.test.js\`) |
 | Ctrl+K 「세계관 설정집 열기」 (0.8.3 이후) | 같은 버튼을 누름 | ✅ 브라우저 QA |
 
 ### 앵커(생성) 변환 — 원작 파일은 바이트 그대로, 생성물에서만

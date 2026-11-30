@@ -216,6 +216,29 @@ test('revision conflict preserves concurrent edits and retries with a fresh read
     await service.dispose();
 });
 
+test('deleting our block reinserts it on the next check unless auto-insert is OFF', async () => {
+    const t = fixture([preset('p', [block('h', { marker: 'chat_history' })])]);
+    const service = t.make();
+    try {
+        await service.check('u1', context);
+        const row = t.data.get('u1')[0], deleted = row.prompt_order[0].id;
+        row.prompt_order = row.prompt_order.filter(b => b.id !== deleted);
+        row.cache_revision++;
+        t.setTime(60_000);
+        await service.check('u1', context, 'periodic');
+        assert.equal(t.writes.length, 2);
+        assert.equal(row.prompt_order[0].content, '{{world}}');
+        assert.notEqual(row.prompt_order[0].id, deleted);
+        assert.equal(row.prompt_order[1].enabled, true);
+        t.f.files.set(`u1:${SETTINGS_PATH}`, JSON.stringify({ autoInsert: false }));
+        await service.check('u1', context);
+        t.setTime(120_000);
+        await service.check('u1', context, 'periodic');
+        assert.deepEqual(order(row.prompt_order), ['h']);
+        assert.equal(t.writes.length, 3);
+    } finally { await service.dispose(); }
+});
+
 test('journal failure prevents preset insertion; interrupted commit retains cleanup ownership', async () => {
     const t = fixture(), service = t.make();
     const write = t.f.api.userStorage.write;
@@ -281,4 +304,72 @@ test('frontend startup, drawer and minute timer trigger checks; cleanup removes 
     tick(); await checks.check(); assert.equal(calls[2][2].reason, 'periodic');
     checks.dispose(); tick(); await checks.check();
     assert.equal(calls.length, 3); assert.equal(cancelled, 42); assert.ok(unsubscribed); assert.equal(notes.length, 3);
+});
+
+
+test('radio history anchor: insert before the group without changing any existing enabled state', () => {
+    for (const group of [undefined, 'radio']) {
+        const blocks = [
+            block('context', { marker: 'category', categoryMode: 'checkbox' }),
+            block('system', { group: 'context' }),
+            block('radio', { marker: 'category', categoryMode: 'radio' }),
+            block('choice', { group, enabled: false }),
+            block('history', { marker: 'chat_history', group }),
+            block('other', { group, enabled: false }),
+            block('next', { marker: 'category' }),
+        ];
+        const before = structuredClone(blocks);
+        blocks.forEach(Object.freeze);
+        Object.freeze(blocks);
+        const result = insert(blocks);
+        assert.deepEqual(result.map(b => b.id), ['context', 'system', 'new', 'radio', 'choice', 'history', 'other', 'next']);
+        assert.equal(result[2].group, null);
+        assert.equal(result[2].enabled, true);
+        assert.equal(result.find(b => b.id === 'history').enabled, true);
+        assert.deepEqual(result.filter(b => b.id !== 'new'), before);
+    }
+});
+
+test('radio fallback uses the nearest boundary, including append and empty categories', () => {
+    const radio = block('radio', { marker: 'category', categoryMode: 'radio' });
+    for (const [blocks, expected] of [
+        [[radio, block('s', { group: 'radio' })], ['radio', 's', 'new']],
+        [[radio, block('s', { group: 'radio' }), block('off', { group: 'radio', enabled: false })], ['radio', 's', 'off', 'new']],
+        [[radio, block('s', { group: 'radio' }), ...['x', 'y', 'z'].map(id => block(id, { group: 'radio', enabled: false }))], ['new', 'radio', 's', 'x', 'y', 'z']],
+    ]) {
+        const before = structuredClone(blocks);
+        const result = insert(blocks);
+        assert.deepEqual(result.map(b => b.id), expected);
+        const added = result.find(b => b.id === 'new');
+        assert.equal(added.group, null);
+        assert.equal(added.enabled, true);
+        assert.deepEqual(result.filter(b => b.id !== 'new'), before);
+    }
+    const result = insert([radio]);
+    assert.equal(result.find(b => b.id === 'new').group, null);
+});
+
+test('non-radio categories and explicitly ungrouped history retain their placement', () => {
+    for (const categoryMode of [null, 'checkbox', 'radio']) {
+        const group = categoryMode === 'radio' ? null : 'category';
+        const blocks = [block('category', { marker: 'category', categoryMode }), block('history', { marker: 'chat_history', group })];
+        const before = structuredClone(blocks);
+        const result = insert(blocks);
+        assert.deepEqual(result.map(b => b.id), ['category', 'new', 'history']);
+        assert.equal(result[1].group, group);
+        assert.equal(result[1].enabled, true);
+        assert.deepEqual(result.filter(b => b.id !== 'new'), before);
+    }
+});
+
+test('Memory anchor in a radio category also stays intact and enabled', () => {
+    const blocks = [block('radio', { marker: 'category', categoryMode: 'radio' }),
+        block('memory', { name: '📚 Memory', content: '{{memory_ledger}}', group: 'radio' }),
+        block('h', { marker: 'chat_history', group: null })];
+    const before = structuredClone(blocks);
+    const result = insert(blocks);
+    assert.deepEqual(order(result), ['new', 'radio', 'memory', 'h']);
+    assert.equal(result[0].group, null);
+    assert.equal(result[0].enabled, true);
+    assert.deepEqual(result.slice(1), before);
 });

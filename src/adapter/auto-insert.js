@@ -22,6 +22,23 @@ function groupAtIndex(blocks, index) {
     return null;
 }
 
+function outsideRadioGroup(blocks, index, group, aboveAnchor) {
+    const start = blocks.findIndex(b => b.id === group && b.marker === 'category' && b.categoryMode === 'radio');
+    if (start === -1) return { index, group };
+    let first = start, end = start + 1, category = null;
+    blocks.forEach((b, i) => {
+        if (b.marker === 'category') category = b.id;
+        else if ((b.group === undefined ? category : b.group) === group) {
+            first = Math.min(first, i);
+            end = Math.max(end, i + 1);
+        }
+    });
+    // Preserve "above anchor"; otherwise choose the closest group boundary.
+    // Loom normalizes explicit null as root. Never add a second radio choice
+    // or normalize existing blocks here: that could disable Chat History.
+    return { index: aboveAnchor || index - first <= end - index ? first : end, group: null };
+}
+
 export function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
     const owned = new Set(ownedIds);
     if (!enabled) {
@@ -51,10 +68,12 @@ export function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
             index = entry.index + 1;
         }
     }
+    const placement = outsideRadioGroup(blocks, index, groupAtIndex(blocks, Math.min(index, blocks.length - 1)), !!target);
+    index = placement.index;
     const block = {
         id: makeId(), name: '🌍 World', content: '{{world}}', role: 'system', enabled: true,
         position: 'pre_history', depth: 0, marker: null, isLocked: false,
-        color: null, injectionTrigger: [], group: groupAtIndex(blocks, Math.min(index, blocks.length - 1)),
+        color: null, injectionTrigger: [], group: placement.group,
     };
     return { blocks: [...blocks.slice(0, index), block, ...blocks.slice(index)], inserted: block.id };
 }
