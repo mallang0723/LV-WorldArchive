@@ -46,7 +46,7 @@ Marinara 전용 삽화 훅 4개(`illustrator`, `illustratorManual`, `illustrator
 | 입력창 메뉴 「세계관 설정집」 (`registerInputBarAction`) | 누르면 설정집 창을 엶 | ✅ 시험(`tests/entries.test.js`) |
 | 확장 서랍 「설정집」 탭 (`registerDrawerTab`) + 「세계관 설정집 열기」 버튼 | 누르면 설정집 창을 엶 | ✅ 시험 |
 | 서랍 설정 「떠다니는 버튼 표시」 | 기본 ON. OFF는 어댑터의 hidden 및 CSS로만 버튼을 숨김(원작의 주기적 갱신 뒤에도 숨김). 사용자별 확장 저장소에 저장하고 새로고침 없이 즉시 반영. 입력창 메뉴·서랍 열기는 유지. ON은 기억 서재 연동·열린 창의 원작 숨김 규칙을 유지 | ✅ 시험(`tests/settings.test.js`: 기본값·즉시 반영·재시작 복원·사용자 분리·두 진입·저장 실패·빠른 전환) |
-| 서랍 설정 「프리셋에 자동으로 넣기」 | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 앵커 이웃의 그룹을 상속하되 라디오 카테고리는 경계 밖에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(`tests/auto-insert.test.js` · `tests/settings.test.js` · `tests/uuid.test.js`) |
+| 서랍 설정 「프리셋에 자동으로 넣기」 | 기본 ON. 사용자별 Loom 프리셋에 {{world}} 블록을 넣고 삽입 ID를 기록. 삽입 위치 앞 category 표지로 그룹을 정하고 연속 radio 표지를 거슬러 일반·checkbox 분류 또는 맨 위에 삽입하며 기존 활성 상태를 보존. 삭제한 블록은 다음 점검에 재삽입. 추적 ID 또는 정확한 매크로 본문이 있으면 비활성이어도 재삽입하지 않음. OFF는 기록된 ID 중 원문 그대로인 블록만 제거. presets 권한·확장 활성 상태를 확인하며 별도 자동 주입 확장이 켜져 있으면 보류. 블록 ID도 공통 newId()의 getRandomValues 경로 사용 | ✅ 시험(`tests/auto-insert.test.js` · `tests/settings.test.js` · `tests/uuid.test.js`) |
 | Ctrl+K 「세계관 설정집 열기」 (0.8.3 이후) | 같은 버튼을 누름 | ✅ 브라우저 QA |
 
 ### 앵커(생성) 변환 — 원작 파일은 바이트 그대로, 생성물에서만
@@ -65,7 +65,7 @@ Marinara 전용 삽화 훅 4개(`illustrator`, `illustratorManual`, `illustrator
 | `프리셋에 <b>{{세계}}</b>` | `프리셋에 <b>{{world}}</b>` | 2 |
 | `프리셋의 {{세계}} 자리에` | `프리셋의 {{world}} 자리에` | 1 |
 | `삽화용 외형 · {{세계외형}}</h2>` | `삽화용 외형 · {{world_looks}}</h2>` | 1 |
-| `<b>{{세계외형}}</b>(또는 {{world_looks}})` | `<b>{{world_looks}}</b>` | 1 |
+| `<b>{{세계외형}}</b>(또는 {{world_looks}})을 넣으면` | `<b>{{world_looks}}</b>를 넣으면` | 1 |
 | `title="켜면 {{세계}}에` | `title="켜면 {{world}}에` | 1 |
 | `설정집에는 두고 {{세계}}에는` | `설정집에는 두고 {{world}}에는` | 1 |
 | `for="w-budget">{{세계}}에` | `for="w-budget">{{world}}에` | 1 |
@@ -76,7 +76,7 @@ Marinara 전용 삽화 훅 4개(`illustrator`, `illustratorManual`, `illustrator
 | `장면과 상관없이 {{세계}}에` | `장면과 상관없이 {{world}}에` | 1 |
 | `<h3>{{세계}}에 들어갈 내용</h3>` | `<h3>{{world}}에 들어갈 내용</h3>` | 1 |
 
-0.8.5 앵커 점검: 위 화면 앵커 **13종·14곳 전부 기존 값 그대로** 적용되며 역치환 바이트 비교를 유지합니다. `parseJsonObject` 앵커 1곳도 그대로입니다. 깨진 앵커·추가 화면 패치는 **0개**입니다. 서버 치환은 `process.` 7곳 유지, `globalThis` 7→10곳으로 늘었습니다. 새 3곳은 프로필 후처리 선택 훅 1곳과 삽화의 셸 우선 확인 2곳이며, 모두 기존 사용자별 `hostGlobal` 치환으로 처리합니다. 새 `illustration-looks.cjs`는 치환 0곳으로 원문 전체를 포함합니다.
+0.8.5 앵커 점검: 위 화면 앵커 **13종·14곳 전부** 적용되며 역치환 바이트 비교를 유지합니다. `parseJsonObject` 앵커 1곳도 그대로입니다. 깨진 앵커·추가 화면 패치는 **0개**입니다. 기존 외형 안내 앵커의 범위를 조사까지 포함하도록 넓혀 `{{world_looks}}` 뒤를 「를」로 교정했습니다. 서버 치환은 `process.` 7곳 유지, `globalThis` 7→10곳으로 늘었습니다. 새 3곳은 프로필 후처리 선택 훅 1곳과 삽화의 셸 우선 확인 2곳이며, 모두 기존 사용자별 `hostGlobal` 치환으로 처리합니다. 새 `illustration-looks.cjs`는 치환 0곳으로 원문 전체를 포함합니다.
 
 UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화면에는 금지된 UUID 접근이 없습니다. 어댑터 요청 ID 생성만 공통 `newId(ctx)`로 교체하며, 설정 시 받은 컨텍스트의 `ctx.uuid.v4()`를 우선 사용하고 없으면 `crypto.getRandomValues()`로 RFC4122 v4를 만듭니다. 원작 파일과 백엔드 UUID 호출은 유지합니다. `tests/uuid.test.js`와 빌드 검사가 프런트엔드 번들의 직접 접근 재발을 차단합니다.
 
@@ -87,13 +87,13 @@ UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화�
 
 ## 원작이 그대로 도는 것 (생성 화면·서버 모듈에 원문 포함)
 - 화면(표시 문구 앵커 치환 외 원문 유지) `extension/extension.js` 2380줄 전체, 서버 모듈 `lib/*.cjs` 전체. 아래 표의 모든 행은 **있음**(원작 코드가 그대로 실행됨).
-- 원작 시험 `tests/*.test.cjs` 308개는 vendor 안에서 **원본 그대로** 돌려 통과(정규 명령: `npm run test:upstream`). 설치기 시험(`install*.test.cjs` 4개)과 preload 시험(`runtime.test.cjs`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
+- 원작 시험 `tests/*.test.cjs` 308개는 vendor 안에서 **원본 그대로** 돌려 통과(정규 명령: `npm run test:upstream`). 설치기 시험(`install*.test.cjs` 3개 파일)과 preload 시험(`runtime.test.cjs`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
 
 ### 이번 판 검증 (0.8.5-beta-lv.1-v1)
-- 이식 시험 74개 + 원작 시험 308개 = **382개 통과**, 실패·건너뜀 0개. 정규 `npm test`의 두 시험 glob에 속한 54개 파일을 모두 실행했습니다.
-- 실행 환경의 Node 자식 프로세스 `EPERM` 때문에 파일마다 별도 프로세스로 격리했습니다. Node의 `--test --test-isolation=none`으로 50개 파일, 자식 프로세스가 필요한 원작 설치기 시험 4개 파일은 Bun으로 실행했습니다. 시험 내용·판정 기준은 바꾸지 않았습니다. 최초 Bun 일괄 실행에서 원작 preload 시험 1개가 런타임 호환 문제로 실패했고, 해당 시험을 포함한 전체 범위를 위 방식으로 재실행해 통과했습니다.
+- 이식 시험 77개 + 원작 시험 308개 = **385개 통과**, 실패·건너뜀 0개. 정규 `npm test`의 두 시험 glob에 속한 54개 파일을 모두 실행했습니다.
+- 정규 `UPSTREAM_WORLD=0 npm test`에서 설치기 시험 2개 파일이 Node의 `spawnSync EPERM`으로 실패했습니다. 이후 전체 54개 파일을 각각 실행해, 52개 파일은 Node의 `--test --test-isolation=none`, 설치기 `install.test.cjs`와 `install-docker.test.cjs`는 Bun으로 검증했습니다. 시험 내용·판정 기준은 바꾸지 않았고 최종 전체 범위에서 실패·건너뜀은 없습니다.
 - `bun scripts/verify-original.mjs`: 원작 고정 커밋의 133개 Git 객체와 바이트 비교. `UPSTREAM_WORLD=0 node scripts/verify-original.mjs`: SHA-256·파일 목록 검사. 변조·누락·추가 파일을 거부하는 회귀 시험도 통과했습니다.
-- `bun scripts/build.mjs`: dist 두 파일 재빌드, 백엔드 정적 검사 및 Lumiverse 1.3.0 프런트 UUID 검사 통과. 97개 버튼·화면 동작과 62개 서버 경로 보존 확인.
+- `UPSTREAM_WORLD=0 npm run build`: dist 두 파일 재빌드, 백엔드 정적 검사 및 Lumiverse 1.3.0 프런트 UUID 검사 통과. 97개 버튼·화면 동작과 62개 서버 경로 보존 확인.
 - 표의 브라우저 QA 표시는 이전 판의 확인 기록입니다. 이번 작업은 네트워크 없이 진행했으며 브라우저 QA와 Marinara 실엔진 전용 `engine-illustrator.integration.cjs`는 실행하지 않았습니다. 공식 이미지 생성 프리셋의 매크로 펼침·연결 선택은 사용자가 제공한 확인 결과입니다.
 
 ## 버튼·화면 동작 (97개, 원작 `extension.js`의 `data-act` · 폼 동작 처리기)

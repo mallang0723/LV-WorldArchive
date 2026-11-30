@@ -28,7 +28,7 @@ test('generated screen and all frontend bundles use English macros in visible co
         assert.doesNotMatch(copy, koreanMacro, file);
         for (const text of [
             '프리셋에 <b>{{world}}</b>', '프리셋의 {{world}} 자리에',
-            '삽화용 외형 · {{world_looks}}</h2>', '<b>{{world_looks}}</b>을 넣으면',
+            '삽화용 외형 · {{world_looks}}</h2>', '<b>{{world_looks}}</b>를 넣으면',
             'title="켜면 {{world}}에', 'for="w-budget">{{world}}에',
             'aria-label="{{world}}에', '<h3>{{world}}에 들어갈 내용</h3>',
         ]) assert.ok(copy.includes(text), `${file}: ${text}`);

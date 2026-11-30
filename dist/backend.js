@@ -9901,32 +9901,17 @@ var AUTO_NOTES = {
   unavailable: "\uD655\uC7A5 \uC0C1\uD0DC\uB97C \uD655\uC778\uD558\uC9C0 \uBABB\uD574 \uC790\uB3D9 \uB123\uAE30\uB97C \uBCF4\uB958\uD588\uC5B4\uC694.",
   failed: "\uC77C\uBD80 \uD504\uB9AC\uC14B\uC744 \uCC98\uB9AC\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694. \uB2E4\uC74C \uD655\uC778 \uB54C \uB2E4\uC2DC \uC2DC\uB3C4\uD569\uB2C8\uB2E4."
 };
-function groupAtIndex(blocks, index) {
-  const neighbor = blocks[index];
-  if (!neighbor || neighbor.marker === "category")
-    return null;
-  if (neighbor.group !== undefined)
-    return neighbor.group;
+function placementOutsideRadio(blocks, index) {
+  const requestedIndex = index;
   for (let i = index - 1;i >= 0; i--) {
-    if (blocks[i].marker === "category")
-      return blocks[i].id;
+    const category = blocks[i];
+    if (category.marker !== "category")
+      continue;
+    if (category.categoryMode !== "radio")
+      return { index, group: category.id };
+    index = i;
   }
-  return null;
-}
-function outsideRadioGroup(blocks, index, group, aboveAnchor) {
-  const start = blocks.findIndex((b) => b.id === group && b.marker === "category" && b.categoryMode === "radio");
-  if (start === -1)
-    return { index, group };
-  let first = start, end = start + 1, category = null;
-  blocks.forEach((b, i) => {
-    if (b.marker === "category")
-      category = b.id;
-    else if ((b.group === undefined ? category : b.group) === group) {
-      first = Math.min(first, i);
-      end = Math.max(end, i + 1);
-    }
-  });
-  return { index: aboveAnchor || index - first <= end - index ? first : end, group: null };
+  return { index: index === requestedIndex ? index : 0, group: null };
 }
 function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
   const owned = new Set(ownedIds);
@@ -9961,7 +9946,7 @@ function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
       index = entry.index + 1;
     }
   }
-  const placement = outsideRadioGroup(blocks, index, groupAtIndex(blocks, Math.min(index, blocks.length - 1)), !!target);
+  const placement = placementOutsideRadio(blocks, index);
   index = placement.index;
   const block = {
     id: makeId(),
