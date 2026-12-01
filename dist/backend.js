@@ -9754,7 +9754,7 @@ async function renderIllustratorLooks({ api, userId, svc, run }, chatId) {
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.5-beta";
-var VERSION = "0.8.5-beta-lv.1-v3";
+var VERSION = "0.8.5-beta-lv.1";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js

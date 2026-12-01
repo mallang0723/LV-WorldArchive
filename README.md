@@ -3,7 +3,7 @@
 > **원작자 허락을 받아 공개하는 비공식 Lumiverse 이식판 · 원작 tlsiddl**
 > - 원작: 세계관 설정집 / marinara-world-archive — 작성자 [tlsiddl](https://github.com/tlsiddl) — https://github.com/tlsiddl/marinara-world-archive (커밋 `fd894c3`, 판 0.8.5-beta)
 > - 원작자가 원작 글 댓글에서 Lumiverse 변환과 기억 서재 연동을 허락했습니다. 원작에 대한 소유권을 주장하지 않으며, 원작자 · Lumiverse · Marinara와 관계가 없습니다. 원작에 라이선스 표기가 없어 이 저장소에도 라이선스 파일을 두지 않습니다.
-> - 판: `0.8.5-beta-lv.1-v3`
+> - 판: `0.8.5-beta-lv.1`
 
 롤플레이 대화를 읽어 **인물 · 장소 · 집단 · 규칙 · 시스템 · 일정**을 근거 문장과 함께 정리하고, 프롬프트의 `{{world}}` 자리에 넣어 주는 확장입니다. 화면 · 서버 모듈은 원작을 **바이트 그대로** 가져와(`vendor/upstream/`) 쓰고, Lumiverse와 다른 부분만 `src/adapter/`가 메웁니다. 무엇이 없고 무엇이 대역인지는 [docs/marinara-world-archive-fd894c3-parity.md](docs/marinara-world-archive-fd894c3-parity.md) 맨 위에 있습니다.
 
@@ -43,7 +43,7 @@ Lumiverse 확장 설치 화면에 https://github.com/mallang0723/LV-WorldArchive
 
 ## 바뀐 점 (CHANGELOG)
 
-- **0.8.5-beta-lv.1-v3** — 모든 `{{world_looks}}` 호출을 원작 `illustratorLooks`로 연결. 끝 30개 중 최신 assistant 답변의 인물만 `<world_archive_looks>` 태그 블록으로 반환하며, 답변이 없거나 비어 있으면 빈 문자열. 전체 대화 조회·장면 준비·모델 호출 없이 동작하고 `{{world}}`·한글 인터셉터는 유지합니다. 이미지 문맥 식별 불가, 캐릭터별 이미지 override 전달 불가, `illustratorFix`와 `@이름` 지시문 없음이라는 호스트 한계를 README·parity 및 생성기에 명시했습니다. vendor 변경 없이 매크로 경로·조회 상한·권한·원작 override 우선순위 회귀 시험과 dist 갱신을 포함합니다.
+- **0.8.5-beta-lv.1** (staging 0.8.5-beta-lv.1-v3와 코드 동일) — 모든 `{{world_looks}}` 호출을 원작 `illustratorLooks`로 연결. 끝 30개 중 최신 assistant 답변의 인물만 `<world_archive_looks>` 태그 블록으로 반환하며, 답변이 없거나 비어 있으면 빈 문자열. 전체 대화 조회·장면 준비·모델 호출 없이 동작하고 `{{world}}`·한글 인터셉터는 유지합니다. 이미지 문맥 식별 불가, 캐릭터별 이미지 override 전달 불가, `illustratorFix`와 `@이름` 지시문 없음이라는 호스트 한계를 README·parity 및 생성기에 명시했습니다. vendor 변경 없이 매크로 경로·조회 상한·권한·원작 override 우선순위 회귀 시험과 dist 갱신을 포함합니다.
 
   검증: 이식 83개 + 원작 308개 = **391개 통과**, vendor 133개 원본 비교 문제 0개, dist 재빌드 및 Lumiverse 1.3.0 프런트·백엔드 검사 통과. 정규 npm test의 Node 설치기 2개 파일은 `spawnSync EPERM`으로 실패하여 원본 그대로 Bun에서 통과시켰습니다. 저장소에 tsc 설정·의존성은 없습니다.
 

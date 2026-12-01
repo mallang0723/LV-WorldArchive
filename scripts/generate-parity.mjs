@@ -112,7 +112,7 @@ UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화�
 - 화면(표시 문구 앵커 치환 외 원문 유지) \`extension/extension.js\` ${ext.split('\n').length}줄 전체, 서버 모듈 \`lib/*.cjs\` 전체. 버튼·서버 경로 표의 행은 보존되며, 호스트 실행 연결의 없음·대역은 위 표와 마지막 기능 표를 따릅니다.
 - 원작 시험 \`tests/*.test.cjs\` 308개는 vendor 안에서 **원본 그대로** 돌려 통과(정규 명령: \`npm run test:upstream\`). 설치기 시험(\`install*.test.cjs\` 3개 파일)과 preload 시험(\`runtime.test.cjs\`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
 
-### 이번 판 검증 (0.8.5-beta-lv.1-v3)
+### 이번 판 검증 (0.8.5-beta-lv.1)
 - 전체 54개 시험 파일: 이식 83개 + 원작 308개 = **391개 통과**, 실패·건너뜀 0개. 새 시험은 매크로에서 원작 외형 블록 도달, 최신 답변 인물만 선택, 한 번의 끝 30개 조회, 빈 답변, 권한·소유 확인, 재시작 후 사용자 문맥, 원작 override 우선순위를 검증합니다. 한글 외형 인터셉터는 기존 [외형] 글을 유지합니다.
 - 정규 \`UPSTREAM_WORLD=0 npm test\`는 설치기 2개 파일에서 Node \`spawnSync EPERM\`으로 실패했습니다. 전체 파일을 각각 다시 실행해 52개는 \`UPSTREAM_WORLD=0 node --test --test-isolation=none --test-reporter=tap <file>\`, 설치기 \`install.test.cjs\`·\`install-docker.test.cjs\`는 \`UPSTREAM_WORLD=0 bun test <file>\`로 위 전체 개별 시험 수를 확인했습니다. 원작 시험은 수정하지 않았습니다.
 - \`bun scripts/verify-original.mjs\`: 고정 커밋 Git 객체와 vendor **133개 바이트 일치, problems=0**. SHA-256·파일 목록 검사도 통과했습니다.

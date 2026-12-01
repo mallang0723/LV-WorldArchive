@@ -1,7 +1,7 @@
 # 세계관 설정집 0.8.5-beta (원작 fd894c3) → Lumiverse 이식 동등성 표
 
 원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 `fd894c3858dde28d618effcc89f7ec8c853580e5` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
-이식판: `0.8.5-beta-lv.1-v3`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
+이식판: `0.8.5-beta-lv.1`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
 
 ## 맨 위: 없음 · 대역 · 앵커(생성) 변환
 
@@ -69,7 +69,7 @@ Marinara 전용 삽화 훅 4개 원문과 삽화 라이브러리는 모두 보�
 | `lib/vendor/engine.cjs` | 넣지 않음(Marinara 서버 코드를 불러오는 파일). 원작 자신의 `_test.useEngine`으로 `src/adapter/engine.js`를 끼움. 이 파일에서 `parseJsonObject` 함수 하나만 같은 글자 그대로 잘라 씀(앵커로 정확히 1곳) | 1 |
 | `extension/extension.js` | 함수 `runScreen(fetch, localStorage)`로 감싸고 아래 표시 문구 앵커만 치환. 안내·라벨·title·aria-label·미리보기 제목 및 기억 서재 내 세계관 요약 포함. 동작과 한글 매크로 인터셉터는 유지 | 13종, 14곳 |
 
-#### 화면 문구 패치 목록 (0.8.5-beta-lv.1-v3)
+#### 화면 문구 패치 목록 (0.8.5-beta-lv.1)
 각 앵커의 원문 출현 횟수가 아래 값과 다르면 생성·빌드를 중단합니다. 주석은 유지하며, `tests/original.test.js`는 치환을 되돌리면 원문과 바이트가 같음을 확인합니다. `tests/screen-text.test.js`는 생성 화면과 모든 프런트엔드 번들의 비주석 문구 및 접근성 속성에서 한글 매크로가 남지 않는지 검사합니다. 등록 매크로 설명도 영문 이름을 사용합니다. 이 저장소가 등록하는 매크로는 `world` · `world_looks`이며 기억 서재 자체의 매크로·화면은 별도 확장 소스입니다.
 
 | 원문 앵커 | 생성 화면 | 횟수 |
@@ -101,7 +101,7 @@ UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화�
 - 화면(표시 문구 앵커 치환 외 원문 유지) `extension/extension.js` 2380줄 전체, 서버 모듈 `lib/*.cjs` 전체. 버튼·서버 경로 표의 행은 보존되며, 호스트 실행 연결의 없음·대역은 위 표와 마지막 기능 표를 따릅니다.
 - 원작 시험 `tests/*.test.cjs` 308개는 vendor 안에서 **원본 그대로** 돌려 통과(정규 명령: `npm run test:upstream`). 설치기 시험(`install*.test.cjs` 3개 파일)과 preload 시험(`runtime.test.cjs`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
 
-### 이번 판 검증 (0.8.5-beta-lv.1-v3)
+### 이번 판 검증 (0.8.5-beta-lv.1)
 - 전체 54개 시험 파일: 이식 83개 + 원작 308개 = **391개 통과**, 실패·건너뜀 0개. 새 시험은 매크로에서 원작 외형 블록 도달, 최신 답변 인물만 선택, 한 번의 끝 30개 조회, 빈 답변, 권한·소유 확인, 재시작 후 사용자 문맥, 원작 override 우선순위를 검증합니다. 한글 외형 인터셉터는 기존 [외형] 글을 유지합니다.
 - 정규 `UPSTREAM_WORLD=0 npm test`는 설치기 2개 파일에서 Node `spawnSync EPERM`으로 실패했습니다. 전체 파일을 각각 다시 실행해 52개는 `UPSTREAM_WORLD=0 node --test --test-isolation=none --test-reporter=tap <file>`, 설치기 `install.test.cjs`·`install-docker.test.cjs`는 `UPSTREAM_WORLD=0 bun test <file>`로 위 전체 개별 시험 수를 확인했습니다. 원작 시험은 수정하지 않았습니다.
 - `bun scripts/verify-original.mjs`: 고정 커밋 Git 객체와 vendor **133개 바이트 일치, problems=0**. SHA-256·파일 목록 검사도 통과했습니다.
