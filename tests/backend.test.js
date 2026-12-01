@@ -64,10 +64,11 @@ test('{{world_looks}} supplies scene appearances to a preset and stays scoped to
         const macro = f.macros.get('world_looks');
         const text = await macro.handler({ chatId: 'chat-a' });
         assert.match(text, /하루/);
-        assert.match(text, /검은 머리/);
+        assert.match(text, /<world_archive_looks>/);
+        assert.match(text, /black hair/);
         assert.doesNotMatch(text, /서아|금발/);
         assert.equal(await macro.handler({ chatId: 'chat-none', userId: U }), '');
-        assert.doesNotMatch(await macro.handler({ chatId: 'chat-a', userId: 'u2' }), /하루|검은 머리/);
+        assert.equal(await macro.handler({ chatId: 'chat-a', userId: 'u2' }), '');
         assert.ok(f.state.messageReads.every(r => r && (r.limit != null || r.tail != null)));
         assert.equal(f.state.modelCalls.length, 0);
     } finally { await stop(); }
@@ -82,6 +83,8 @@ test('the original spelling {{세계}} / {{세계외형}} is filled by the inter
     assert.match(out.messages[0].content, /하루/);
     assert.ok(!out.messages[0].content.includes('{{세계}}'));
     assert.ok(!out.messages[1].content.includes('{{세계외형}}'));
+    assert.match(out.messages[1].content, /\[외형\]/);
+    assert.doesNotMatch(out.messages[1].content, /<world_archive_looks>/);
     assert.equal(out.messages[2].content, '안녕');
     // a prompt without the spellings is returned as it came
     const plain = [{ role: 'user', content: 'x' }];

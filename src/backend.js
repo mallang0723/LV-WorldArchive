@@ -85,6 +85,12 @@ export function start(api, options = {}) {
         if (!inst) return opts?.looks ? '{{세계외형}}' : '{{세계}}';
         return sanitize(await inst.renderWorld(chatId, opts));
     }
+    async function renderLooksFor(ctx, chatId) {
+        // Lumiverse 1.3.0 serializes the owner in env.extra.userId, including image preset calls.
+        const userId = ctx?.userId || ctx?.env?.extra?.userId;
+        const inst = userId ? forUser(userId) : await ownerOf(chatId);
+        return inst ? sanitize(await inst.renderIllustrator(chatId)) : '';
+    }
 
     let offInterceptor = null, offEnded = null, offPerm = null, offCommands = null, macrosOn = false;
     const handler = async (messages, ctx) => {
@@ -114,8 +120,8 @@ export function start(api, options = {}) {
             try {
                 for (const def of MACROS) api.registerMacro({
                     name: def.name, category: `extension:${IDENTIFIER}`, description: def.description, returnType: 'string', volatile: true, args: [],
-                    // async pull handler (the host awaits it, 5 s at most): the scene is worked out from the chat first, as the original does before a reply
-                    handler: async ctx => { try { const id = ctx?.chatId || ctx?.env?.chat?.id; return id ? await renderFor(ctx?.userId, id, { looks: def.looks }) : ''; } catch (e) { log(`{{${def.name}}}: ${e?.message || e}`); return ''; } },
+                    // Async pull handler (5 s host timeout). Only world_looks uses the latest reply instead of scene preparation.
+                    handler: async ctx => { try { const id = ctx?.chatId || ctx?.env?.chat?.id; return id ? await (def.looks ? renderLooksFor(ctx, id) : renderFor(ctx?.userId, id, { looks: false })) : ''; } catch (e) { log(`{{${def.name}}}: ${e?.message || e}`); return ''; } },
                 });
                 macrosOn = true;
             } catch (e) { log(`registerMacro: ${e?.message || e}`); }

@@ -1,27 +1,39 @@
 # 세계관 설정집 0.8.5-beta (원작 fd894c3) → Lumiverse 이식 동등성 표
 
 원작: https://github.com/tlsiddl/marinara-world-archive · 커밋 `fd894c3858dde28d618effcc89f7ec8c853580e5` · 작성자 tlsiddl · 라이선스 표기 없음(개인용 비공개 이식).
-이식판: `0.8.5-beta-lv.1-v2`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
+이식판: `0.8.5-beta-lv.1-v3`. 이 문서의 아래 표 중 「버튼·화면 동작」과 「서버 경로」는 `scripts/generate-parity.mjs`가 원작 파일에서 뽑아 만들고, `tests/parity.test.js`가 그 id가 빌드된 확장에 모두 있는지 확인합니다.
 
 ## 맨 위: 없음 · 대역 · 앵커(생성) 변환
 
 ### 없음 (이식하지 않음 — Marinara 서버에 끼우는 장치라 Lumiverse에는 대상이 없음)
 | 원작 | 이유 |
 |---|---|
-| `world-archive/marinara-world-archive-runtime.cjs` (NODE_OPTIONS preload, 서버 파일 메모리 패치) | Marinara 서버 `app.js`·`macro-engine.js`에 끼우는 장치. Lumiverse는 확장이 Spindle로 설치되고 패치할 서버 파일이 없음. 그 장치가 하던 일(매크로 · 라우트 · 훅)은 아래 「대역」으로 같은 일을 함 |
+| `world-archive/marinara-world-archive-runtime.cjs` (NODE_OPTIONS preload, 서버 파일 메모리 패치) | Marinara 서버 `app.js`·`macro-engine.js`에 끼우는 장치. Lumiverse는 확장이 Spindle로 설치되고 패치할 서버 파일이 없음. 매크로·라우트·일부 훅은 아래 「대역」으로 대응하며, 이미지 후처리 등 대응 불가 기능은 이 표에 명시 |
 | `install.sh` · `install.ps1` (도커/직접/Termux/Windows 설치기, 업데이트·롤백·uninstall) | Marinara 서버 폴더·compose를 고치는 설치기. Lumiverse는 확장 설치 화면(GitHub 주소)이 설치·업데이트·삭제를 맡음 |
 | README 「설치 확인」 로그 3줄 (`[world-archive] v… applied: …`) | preload가 찍는 줄. Lumiverse에는 확장 로그 한 줄(`API ready at /api/world-archive …`) |
 | manifest `marinara.personal-extension` (`full_page_access`, `enabled:false`) | Marinara 개인 확장 형식. Lumiverse는 `spindle.json` |
 | 프리셋 「프롬프트 구성」 보기에서 `{{세계}}` 섹션 확인(README 3) | Marinara 화면. Lumiverse는 자기 프롬프트 미리보기가 같은 일을 함(확장 쪽 기능 아님) |
+| `illustratorFix` · `illustratorFixRetry` (프롬프트 생성 뒤 인물별 색 보정) | **없음.** Lumiverse 1.3.0에는 파서 결과와 이미지 제공자 사이의 확장 수정 훅이 없음. 완료 이벤트는 이미지 저장 후 ID·URL 통지뿐. 원작 함수 보존은 실행 연결을 의미하지 않음 |
+| `@이름` 구역 지시문 | **없음.** 원작도 두 보정 훅이 연결되어 이름표를 제거할 수 있을 때만 labels를 켬. 이식판은 labels=false |
+| 이미지별 외형 override를 받아 충돌하는 설정집 슬롯 제거 | **없음(호스트 연동).** 원작 함수와 이미지 외형 참조 우선 지시문은 보존. 캐릭터별 이미지 값·바인딩이 매크로/API에 노출되지 않음. 직접 값을 준 원작 계약 시험만 통과 |
 
-Marinara 전용 삽화 훅 4개(`illustrator`, `illustratorManual`, `illustratorFix`, `illustratorFixRetry`)도 런타임 원문에 보존했습니다. Lumiverse에는 이 훅이 패치할 Marinara 서버 파일이 없으며, 외형 전달은 아래 프리셋 매크로 경로로 대응합니다. 원작의 생성 후 태그 보정은 라이브러리에 포함되어 있지만 Lumiverse 이미지 생성 결과에 자동으로 적용되는 훅은 아닙니다. 셸 전용 `__shellProfileSyncAfterArchive` · `__shellWorldLooks`는 선택 훅이며, 셸이 없는 Lumiverse에서는 원작의 독립 실행 경로를 따릅니다.
+Marinara 전용 삽화 훅 4개 원문과 삽화 라이브러리는 모두 보존합니다. `illustrator`·`illustratorManual`의 외형 전달은 아래 매크로 대역이며, `illustratorFix`·`illustratorFixRetry`는 실행되지 않습니다. 셸 선택 훅은 없는 상태로 원작 독립 실행 경로를 따릅니다.
+
+### 이미지 생성 호스트 조사 (Lumiverse 1.3.0, 로컬 소스 읽기)
+- `src/services/image-gen.service.ts:1542–1551`: `resolvePromptInput`이 캐릭터·페르소나 프리셋을 펼친 뒤 `buildMacroEnvForChat(userId, chatId)` → `evaluateMacros`를 호출합니다.
+- `src/services/chats.service.ts:4319`: 위 환경은 `messages: []`, `generationType: normal`, `commit: false`입니다. `src/spindle/worker-host.ts:3052–3103`은 `chatId`·`commit`·`env`를 직렬화하며 사용자 id는 `env.extra.userId`에 있습니다. 이미지 여부 표시와 현재 답변은 없습니다. 따라서 `commit: false`를 이미지 판별로 오인하지 않고, 모든 `{{world_looks}}` 호출에 같은 새 동작을 적용합니다.
+- `src/spindle/worker-host.ts:4060`: `chat.getMessages(chatId, { tail: 30, light: true, includeExtra: false })`는 끝 30개만 반환합니다. 어댑터는 소유자를 확인하고 이 조회를 한 번만 사용합니다. 범위 안 최신 assistant 답변이 없거나 비면 빈 문자열이며 더 과거를 조회하지 않습니다. `chat-lean-messages-v1`이 없는 호스트는 무제한 조회로 후퇴하지 않고 빈 문자열을 반환합니다.
+- `image-gen.service.ts:1679` 부근의 `resolveImagePrompt`: `parsed_custom`은 펼친 프리셋 본문을 공통 parser 연결에 전달합니다. `custom`은 그대로 이미지 제공자에 보내고 `scene`은 프리셋 본문 대신 별도 장면 분석을 사용합니다. 이 외형 블록을 모델 지시로 전달할 때는 `parsed_custom`을 사용합니다.
+- `image-gen.service.ts:434–594`: 프롬프트 해석 후 LoRA 처리와 제공자 호출 사이에 확장 수정 훅이 없습니다. `:709`의 `IMAGE_GEN_COMPLETE`는 저장 후 `{ assetId, chatId, imageId, imageUrl }`만 발행합니다. 완료 이벤트나 저장된 메타데이터 변경으로 생성 전 색 보정을 흉내 내지 않습니다.
+- `image-gen.service.ts:354`의 공개 프리셋 조회는 main 종류만 반환합니다. `:1627` 부근의 캐릭터·페르소나 바인딩은 호스트 내부에서 사용하며 매크로 문맥에 노출하지 않습니다. 원작 `memory._illustratorImageAppearanceOverrides`에 넣을 실제 호스트 값이 없습니다.
+- 원작 `marinara-world-archive-runtime.cjs:114`는 두 보정 훅이 모두 정상일 때만 labels를 켭니다. 이식판은 같은 조건에 따라 `illustratorLooks(context, false)`를 호출합니다. 이미지 외형 참조가 우선한다는 원작 지시문은 유지하지만 슬롯 충돌 제거 연동은 없음입니다.
 
 ### 대역 (같은 일을 하지만 호스트 쪽 수단이 다름)
 | 원작 | 이식판의 대역 | 확인 |
 |---|---|---|
-| 매크로 `{{세계}}` · `{{세계외형}}` (서버 매크로 엔진에 글자 바꾸기 끼움) | **`{{world}}` · `{{world_looks}}`** 매크로(원작이 원래 받는 영어 이름, Lumiverse 매크로 이름은 영문·숫자·`_`·`-`만 됨) **+ 인터셉터가 프롬프트 안의 `{{세계}}` · `{{세계외형}}` 를 채움.** 실제 Lumiverse 프롬프트 조립(드라이런, 모델 호출 없음)에서 `{{세계}}`가 `{{::세계}}`로 바뀌어 남는 것을 확인해 두 모양 모두 채움 | ✅ 드라이런으로 `{{::세계}}` 관측 · ✅ 시험(`tests/backend.test.js`) · ⚠️ 프리셋 글에서도 같은 모양으로 남는지는 채팅 글로만 관측 |
-| 삽화 외형 주입 (0.8.5, `illustration-looks.cjs` · 삽화 실행/재시도 훅) | **`{{world_looks}}` + 공식 이미지 생성 프롬프트 프리셋**. 이미지 생성 → Prompt Studio의 프롬프트 프리셋 글에 매크로를 넣으면 장면 해석 모델이 등장인물 외형을 받음. 모델은 이미지 생성 설정 맨 위 연결을 따름(프리셋의 연결 선택은 무시됨). 별도 이미지 생성 호출은 추가하지 않음 | ✅ 공식 프리셋에서 매크로 펼침 확인(사용자가 제공한 확인 결과) · ✅ 이식 매크로 시험 · 새 라이브러리 15개 전부 포함 |
-| 서버 훅 `preHandler /api/generate` (답변 전 장면 파악, 1.5초) | 매크로 안에서 같은 훅을 불러 장면을 먼저 파악하고(비동기 매크로, 호스트가 5초까지 기다림), 인터셉터는 사용자 메시지를 `userMessage`로 넘김 | ✅ 시험 |
+| 매크로 `{{세계}}` · `{{세계외형}}` | `{{world}}`와 한글 인터셉터는 기존 동작 유지. 한글 외형은 `renderLooks`의 [외형] 글. 영문 `{{world_looks}}`만 아래 새 삽화 블록을 반환 | ✅ 매크로·인터셉터 회귀 시험 |
+| 삽화 외형 주입 (0.8.5, `illustrator` · `illustratorManual`) | **대역:** 모든 `{{world_looks}}` → `src/adapter/illustrator.js` → 원작 `service.illustratorLooks`. 끝 30개 중 최신 assistant 답변을 `mainResponse`로 넘겨 그 답변에 등장한 인물만 `<world_archive_looks>` Danbooru 태그 줄로 반환. 조회 범위 내 이전 답변은 NPC 프로필 보조 자료. 답변 없음·빈 답변은 빈 문자열. 이미지 parsed_custom 프리셋과 일반 문맥 모두 동일. 장면 준비·모델 호출·전체 대화 조회 없음 | ✅ `tests/illustrator.test.js`: 실제 매크로 등록 경로·호스트 형태 문맥·재시작·인물 선택·조회 상한·사용자 권한. 실 이미지 생성은 미실행 |
+| 서버 훅 `preHandler /api/generate` (답변 전 장면 파악, 1.5초) | `{{world}}`와 한글 인터셉터 안에서 같은 훅을 불러 장면을 먼저 파악하고(비동기 매크로, 호스트가 5초까지 기다림), 인터셉터는 사용자 메시지를 `userMessage`로 넘김 | ✅ 시험 |
 | 서버 훅 `onResponse /api/generate` (답변 뒤 6메시지마다 읽기 예약) | `GENERATION_ENDED` 이벤트 → 마지막 메시지 몇 개만 다시 읽고(tail) 원작의 같은 훅 호출 | ✅ 시험 |
 | 서버 훅 `onSend /api/chats/:id/branch` (가지 채팅이 세계관 이어받음) · `DELETE /api/chats/:id` (연결 지움) | `CHAT_FORKED` · `CHAT_DELETED` 이벤트 → 원작의 같은 훅 호출 | ✅ 시험 |
 | 저장 위치 `<DATA_DIR>/world-archive` (파일) | 사용자별 확장 저장소 `world-archive/…`(같은 파일 이름·같은 JSON을 메모리 파일 트리로 읽고 쓰고 뒤에서 저장). 사용자마다 따로 | ✅ 시험(재시작 뒤 복원, 사용자 분리) |
@@ -57,7 +69,7 @@ Marinara 전용 삽화 훅 4개(`illustrator`, `illustratorManual`, `illustrator
 | `lib/vendor/engine.cjs` | 넣지 않음(Marinara 서버 코드를 불러오는 파일). 원작 자신의 `_test.useEngine`으로 `src/adapter/engine.js`를 끼움. 이 파일에서 `parseJsonObject` 함수 하나만 같은 글자 그대로 잘라 씀(앵커로 정확히 1곳) | 1 |
 | `extension/extension.js` | 함수 `runScreen(fetch, localStorage)`로 감싸고 아래 표시 문구 앵커만 치환. 안내·라벨·title·aria-label·미리보기 제목 및 기억 서재 내 세계관 요약 포함. 동작과 한글 매크로 인터셉터는 유지 | 13종, 14곳 |
 
-#### 화면 문구 패치 목록 (0.8.5-beta-lv.1-v1)
+#### 화면 문구 패치 목록 (0.8.5-beta-lv.1-v3)
 각 앵커의 원문 출현 횟수가 아래 값과 다르면 생성·빌드를 중단합니다. 주석은 유지하며, `tests/original.test.js`는 치환을 되돌리면 원문과 바이트가 같음을 확인합니다. `tests/screen-text.test.js`는 생성 화면과 모든 프런트엔드 번들의 비주석 문구 및 접근성 속성에서 한글 매크로가 남지 않는지 검사합니다. 등록 매크로 설명도 영문 이름을 사용합니다. 이 저장소가 등록하는 매크로는 `world` · `world_looks`이며 기억 서재 자체의 매크로·화면은 별도 확장 소스입니다.
 
 | 원문 앵커 | 생성 화면 | 횟수 |
@@ -86,10 +98,18 @@ UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화�
 - 사용자별 저장이라 같은 Lumiverse의 다른 사용자는 세계관을 공유하지 않음(원작은 서버 하나에 데이터 하나).
 
 ## 원작이 그대로 도는 것 (생성 화면·서버 모듈에 원문 포함)
-- 화면(표시 문구 앵커 치환 외 원문 유지) `extension/extension.js` 2380줄 전체, 서버 모듈 `lib/*.cjs` 전체. 아래 표의 모든 행은 **있음**(원작 코드가 그대로 실행됨).
+- 화면(표시 문구 앵커 치환 외 원문 유지) `extension/extension.js` 2380줄 전체, 서버 모듈 `lib/*.cjs` 전체. 버튼·서버 경로 표의 행은 보존되며, 호스트 실행 연결의 없음·대역은 위 표와 마지막 기능 표를 따릅니다.
 - 원작 시험 `tests/*.test.cjs` 308개는 vendor 안에서 **원본 그대로** 돌려 통과(정규 명령: `npm run test:upstream`). 설치기 시험(`install*.test.cjs` 3개 파일)과 preload 시험(`runtime.test.cjs`)도 원본 그대로 도는데, 이 이식판이 쓰지 않는 파일의 시험이라 결과가 이식판 동작을 보증하지는 않음.
 
-### 이번 판 검증 (0.8.5-beta-lv.1-v1)
+### 이번 판 검증 (0.8.5-beta-lv.1-v3)
+- 전체 54개 시험 파일: 이식 83개 + 원작 308개 = **391개 통과**, 실패·건너뜀 0개. 새 시험은 매크로에서 원작 외형 블록 도달, 최신 답변 인물만 선택, 한 번의 끝 30개 조회, 빈 답변, 권한·소유 확인, 재시작 후 사용자 문맥, 원작 override 우선순위를 검증합니다. 한글 외형 인터셉터는 기존 [외형] 글을 유지합니다.
+- 정규 `UPSTREAM_WORLD=0 npm test`는 설치기 2개 파일에서 Node `spawnSync EPERM`으로 실패했습니다. 전체 파일을 각각 다시 실행해 52개는 `UPSTREAM_WORLD=0 node --test --test-isolation=none --test-reporter=tap <file>`, 설치기 `install.test.cjs`·`install-docker.test.cjs`는 `UPSTREAM_WORLD=0 bun test <file>`로 위 전체 개별 시험 수를 확인했습니다. 원작 시험은 수정하지 않았습니다.
+- `bun scripts/verify-original.mjs`: 고정 커밋 Git 객체와 vendor **133개 바이트 일치, problems=0**. SHA-256·파일 목록 검사도 통과했습니다.
+- `UPSTREAM_WORLD=0 bun scripts/build.mjs`: dist 두 파일 재빌드. 저장소 검사와 Lumiverse 1.3.0 로컬 `manager.service.ts`에서 추출한 원문 정적 검사 함수를 모두 통과했습니다(프런트엔드·백엔드 거부 항목 0개). 프런트엔드 UUID 접근 없음, 화면 동작·스타일 추가 없음. 97개 버튼·62개 서버 경로 보존 시험 통과.
+- 이 저장소에는 TypeScript 의존성·tsconfig·tsc 검사 스크립트가 없습니다. TypeScript 진입 파일은 JS 재수출이며 Bun 빌드로 확인했습니다. 별도 tsc 검사는 해당 없음.
+- 호스트는 읽기 전용으로 조사했습니다. 네트워크·포트 사용·커밋 없음. 실 이미지 생성·브라우저 QA·Marinara 실엔진 통합 시험은 실행하지 않았습니다. 표의 과거 브라우저 QA 표시는 이번 판 재검증이 아닙니다.
+
+### 이전 판 검증 (0.8.5-beta-lv.1-v1)
 - 이식 시험 77개 + 원작 시험 308개 = **385개 통과**, 실패·건너뜀 0개. 정규 `npm test`의 두 시험 glob에 속한 54개 파일을 모두 실행했습니다.
 - 정규 `UPSTREAM_WORLD=0 npm test`에서 설치기 시험 2개 파일이 Node의 `spawnSync EPERM`으로 실패했습니다. 이후 전체 54개 파일을 각각 실행해, 52개 파일은 Node의 `--test --test-isolation=none`, 설치기 `install.test.cjs`와 `install-docker.test.cjs`는 Bun으로 검증했습니다. 시험 내용·판정 기준은 바꾸지 않았고 최종 전체 범위에서 실패·건너뜀은 없습니다.
 - `bun scripts/verify-original.mjs`: 원작 고정 커밋의 133개 Git 객체와 바이트 비교. `UPSTREAM_WORLD=0 node scripts/verify-original.mjs`: SHA-256·파일 목록 검사. 변조·누락·추가 파일을 거부하는 회귀 시험도 통과했습니다.
@@ -277,11 +297,11 @@ UUID 호환 수정(0.8.4-beta-lv.4): 추가 앵커 패치 **0개**. 원작 화�
 | 기록(변경 기록)과 하나씩 되돌리기 · 백업 내려받기 · 복원(가져오기) · 지운 세계관 `trash/` 사본 | 있음 (백업은 Blob 내려받기, 시험으로 확인) |
 | 보기: 원문 · 한국어(번역해서 보기, 한국어로 고치고 되돌리기) · 영어 방 | 있음 |
 | 프롬프트 넣기: 고정 → 장면 인물 → 규칙·시스템 → 자세히 → 나머지, 글자 수, 「늘 먼저 넣기」 | 있음 (`inject.cjs` 그대로) · 매크로 이름은 대역 |
-| 삽화용 `{{세계외형}}` | 대역 (`{{world_looks}}` + 인터셉터) |
+| 삽화용 `{{세계외형}}` | 대역: 한글 인터셉터는 기존 [외형] 글. `{{world_looks}}`는 최신 답변 기준 새 블록(위 호스트 조사 참조) |
 | NPC `<npc_profile>` 블록 읽기 | 있음 (`profile.cjs` 그대로) |
 | 프로필 누락 복구 (0.8.5): 괄호 설명이 붙은 라벨·한국어 라벨 변형·같은 성의 새 인물 | 있음 (`profile.cjs` · `store.cjs` 원문, 모호한 짧은 이름은 계속 추측하지 않음) |
 | 호칭 번역 오염 방지 (0.8.5): Mrs/교수/부인 등을 이름 조각으로 번역하지 않음 | 있음 (`names.cjs` 원문, 전체 이름 쌍은 보존) |
-| 삽화 외형 주입 (0.8.5): 공식 프리셋으로 등장인물 외형 전달 | 대역 (`{{world_looks}}`, 위 대역 표의 연결 선택 규칙 참조). 원작의 외형 추출·태그 보정 라이브러리도 번들에 포함 |
+| 삽화 외형 주입 (0.8.5): 공식 프리셋으로 등장인물 외형 전달 | 대역: `{{world_looks}}`에서 원작 `illustratorLooks` 실행. 색 보정·이름 구역 지시·호스트 이미지 override 전달은 없음 |
 | 기억 서재 연동 계약 v2 (`roomEntities`·`lookup`·`suggest`·`names`·`roomRelations`·`entity`, `GET /status`의 contract·features) | 대역 (rpcPool 끝점, `docs/memory-library-interop.md`) |
 | 기억 서재 안 「세계관」 칸(임베디드 화면) | 이 확장은 원작 화면을 단독으로만 띄움(원작의 EMBEDDED 모드 코드는 들어 있으나 쓰지 않음). 칸은 기억 서재 쪽이 자기 사본 화면으로 보여 주며 서버 통신만 이 확장으로 연결(`docs/memory-library-interop.md`) |
 | 화면·서버 판 불일치 알림 | 있음 (서버 판 `0.8.5-beta` = 화면 판, 이식판 접미사는 `ext/info`에만 노출) |

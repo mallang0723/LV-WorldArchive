@@ -9730,9 +9730,31 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
   return { api: engineApi, onMessage, refreshTail, invalidate, dropChat, stats, chatMessagesRaw: snapshot };
 }
 
+// src/adapter/illustrator.js
+var LOOKS_TAIL = 30;
+async function renderIllustratorLooks({ api, userId, svc, run }, chatId) {
+  try {
+    const chat = await api.chats.get(chatId, userId);
+    if (!chat)
+      return "";
+    if (!api.host?.capabilities?.["chat-lean-messages-v1"])
+      return "";
+    if (!svc.roomEntities(chatId)?.worldId)
+      return "";
+    const recentMessages = await api.chat.getMessages(chatId, { tail: LOOKS_TAIL, light: true, includeExtra: false });
+    const reply = [...recentMessages || []].reverse().find((message) => message.role === "assistant");
+    const mainResponse = typeof reply?.content === "string" ? reply.content : "";
+    if (!mainResponse.trim())
+      return "";
+    return run(() => svc.illustratorLooks({ chatId, mainResponse, recentMessages, characters: [] }, false));
+  } catch (error) {
+    throw wrapHostError(error);
+  }
+}
+
 // src/version.js
 var UPSTREAM_VERSION = "0.8.5-beta";
-var VERSION = "0.8.5-beta-lv.1-v2";
+var VERSION = "0.8.5-beta-lv.1-v3";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9827,6 +9849,10 @@ function createUserInstance({ api, userId, log = () => {}, debounceMs, memory = 
     ready: () => vfs.init(),
     handle: (frame) => router.handle(frame, userId),
     flush: () => vfs.flush(),
+    async renderIllustrator(chatId) {
+      await vfs.init();
+      return renderIllustratorLooks({ api, userId, svc, run }, chatId);
+    },
     async renderWorld(chatId, { userMessage = "", looks = false } = {}) {
       await vfs.init();
       for (const fn of hook("preHandler"))
@@ -10268,6 +10294,11 @@ function start(api, options = {}) {
       return opts?.looks ? "{{\uC138\uACC4\uC678\uD615}}" : "{{\uC138\uACC4}}";
     return sanitize(await inst.renderWorld(chatId, opts));
   }
+  async function renderLooksFor(ctx, chatId) {
+    const userId = ctx?.userId || ctx?.env?.extra?.userId;
+    const inst = userId ? forUser(userId) : await ownerOf(chatId);
+    return inst ? sanitize(await inst.renderIllustrator(chatId)) : "";
+  }
   let offInterceptor = null, offEnded = null, offPerm = null, offCommands = null, macrosOn = false;
   const handler = async (messages, ctx) => {
     try {
@@ -10325,7 +10356,7 @@ function start(api, options = {}) {
             handler: async (ctx) => {
               try {
                 const id = ctx?.chatId || ctx?.env?.chat?.id;
-                return id ? await renderFor(ctx?.userId, id, { looks: def.looks }) : "";
+                return id ? await (def.looks ? renderLooksFor(ctx, id) : renderFor(ctx?.userId, id, { looks: false })) : "";
               } catch (e) {
                 log(`{{${def.name}}}: ${e?.message || e}`);
                 return "";

@@ -8,6 +8,7 @@ import { createLib } from '../generated/lib.generated.js';
 import { createVfs, ROOT } from './vfs.js';
 import { createEngine } from './engine.js';
 import { createRouter } from '../common/router.js';
+import { renderIllustratorLooks } from './illustrator.js';
 import { UPSTREAM_VERSION } from '../version.js';
 
 /** A minimal Fastify look-alike: records routes and hooks. */
@@ -74,6 +75,10 @@ export function createUserInstance({ api, userId, log = () => {}, debounceMs, me
         ready: () => vfs.init(),
         handle: frame => router.handle(frame, userId),
         flush: () => vfs.flush(),
+        async renderIllustrator(chatId) {
+            await vfs.init();
+            return renderIllustratorLooks({ api, userId, svc, run }, chatId);
+        },
         /** The original's `{{세계}}` for a room, after the same scene work its preHandler does before a reply. */
         async renderWorld(chatId, { userMessage = '', looks = false } = {}) {
             await vfs.init();

@@ -294,7 +294,7 @@ function createSettingsCard({ link, doc, setFloatingButtonVisible, getAutoInsert
 }
 
 // src/version.js
-var VERSION = "0.8.5-beta-lv.1-v2";
+var VERSION = "0.8.5-beta-lv.1-v3";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/auto-insert-client.js
