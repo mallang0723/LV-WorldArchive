@@ -13,14 +13,13 @@ export const AUTO_NOTES = {
 // Assembly assigns categories by position and ignores group fields.
 // Move above every preceding radio marker; never use its trailing boundary.
 function placementOutsideRadio(blocks, index) {
-    const requestedIndex = index;
     for (let i = index - 1; i >= 0; i--) {
         const category = blocks[i];
         if (category.marker !== 'category') continue;
         if (category.categoryMode !== 'radio') return { index, group: category.id };
         index = i;
     }
-    return { index: index === requestedIndex ? index : 0, group: null };
+    return { index, group: null };
 }
 
 export function planBlocks(blocks, ownedIds, enabled, makeId = newId) {

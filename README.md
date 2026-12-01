@@ -3,7 +3,7 @@
 > **비공식 Lumiverse 이식판 · 원작 tlsiddl · 개인용 비공개**
 > - 원작: 세계관 설정집 / marinara-world-archive — 작성자 [tlsiddl](https://github.com/tlsiddl) — https://github.com/tlsiddl/marinara-world-archive (커밋 `fd894c3`, 판 0.8.5-beta)
 > - 원작에 라이선스 표기가 없어 **공개·재배포하지 않는 개인용 이식**입니다. 원작에 대한 소유권을 주장하지 않으며, 원작자 · Lumiverse · Marinara와 관계가 없습니다. 이 저장소에는 라이선스 파일을 두지 않습니다.
-> - 판: `0.8.5-beta-lv.1-v1`
+> - 판: `0.8.5-beta-lv.1-v2`
 
 롤플레이 대화를 읽어 **인물 · 장소 · 집단 · 규칙 · 시스템 · 일정**을 근거 문장과 함께 정리하고, 프롬프트의 `{{world}}` 자리에 넣어 주는 확장입니다. 화면 · 서버 모듈은 원작을 **바이트 그대로** 가져와(`vendor/upstream/`) 쓰고, Lumiverse와 다른 부분만 `src/adapter/`가 메웁니다. 무엇이 없고 무엇이 대역인지는 [docs/marinara-world-archive-fd894c3-parity.md](docs/marinara-world-archive-fd894c3-parity.md) 맨 위에 있습니다.
 
@@ -19,7 +19,7 @@
 
 ## 프리셋에 자동으로 넣기
 
-라디오 카테고리에는 새 블록을 넣지 않습니다. 삽입 위치 앞의 category 표지를 기준으로 연속된 radio 카테고리를 거슬러 올라가 일반·checkbox 카테고리 안 또는 프리셋 맨 위에 넣습니다. 기존 블록의 활성 상태는 바꾸지 않습니다.
+라디오 카테고리에는 새 블록을 넣지 않습니다. 삽입 위치 앞의 category 표지를 기준으로 연속된 radio 카테고리를 거슬러 올라가 일반·checkbox 카테고리 안에 넣고, 그런 카테고리가 없으면 지나온 최상단 radio 표지 바로 앞에 넣습니다. 표지 앞의 미분류 블록 순서를 유지합니다. 기존 블록의 활성 상태는 바꾸지 않습니다.
 
 지운 블록은 다음 점검 때 다시 들어갑니다. 넣지 않으려면 「프리셋에 자동으로 넣기」를 끄세요.
 

@@ -9732,7 +9732,7 @@ function createEngine({ api, userId, log = () => {}, lean = !!api.host?.capabili
 
 // src/version.js
 var UPSTREAM_VERSION = "0.8.5-beta";
-var VERSION = "0.8.5-beta-lv.1-v1";
+var VERSION = "0.8.5-beta-lv.1-v2";
 var IDENTIFIER = "anon_world_lv";
 
 // src/adapter/instance.js
@@ -9902,7 +9902,6 @@ var AUTO_NOTES = {
   failed: "\uC77C\uBD80 \uD504\uB9AC\uC14B\uC744 \uCC98\uB9AC\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694. \uB2E4\uC74C \uD655\uC778 \uB54C \uB2E4\uC2DC \uC2DC\uB3C4\uD569\uB2C8\uB2E4."
 };
 function placementOutsideRadio(blocks, index) {
-  const requestedIndex = index;
   for (let i = index - 1;i >= 0; i--) {
     const category = blocks[i];
     if (category.marker !== "category")
@@ -9911,7 +9910,7 @@ function placementOutsideRadio(blocks, index) {
       return { index, group: category.id };
     index = i;
   }
-  return { index: index === requestedIndex ? index : 0, group: null };
+  return { index, group: null };
 }
 function planBlocks(blocks, ownedIds, enabled, makeId = newId) {
   const owned = new Set(ownedIds);

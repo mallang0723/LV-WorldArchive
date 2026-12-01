@@ -388,7 +388,7 @@ test('Memory anchor in a radio category also stays intact and enabled', () => {
 });
 
 
-test('R-A: cross consecutive radio markers until a normal category or index zero', () => {
+test('R-A: cross consecutive radio markers until a normal category or before the topmost radio marker', () => {
     for (const categoryMode of [undefined, null, 'checkbox', 'radio']) {
         for (const group of [undefined, null, 'r2', 'incorrect']) {
             const prefix = [block('root'), block('r1', { marker: 'category', categoryMode }), block('selected')];
@@ -397,7 +397,7 @@ test('R-A: cross consecutive radio markers until a normal category or index zero
             blocks.forEach(Object.freeze);
             Object.freeze(blocks);
             const next = insert(blocks);
-            const index = categoryMode === 'radio' ? 0 : 3;
+            const index = categoryMode === 'radio' ? 1 : 3;
             assert.equal(next[index].id, 'new');
             assert.equal(next[index].group, categoryMode === 'radio' ? null : 'r1');
             const assembled = structuredClone(next);
@@ -409,6 +409,31 @@ test('R-A: cross consecutive radio markers until a normal category or index zero
         }
     }
 });
+
+for (const worldFirst of [true, false]) {
+    test(`radio placement preserves leading system and World above Memory: ${worldFirst ? 'World first' : 'Memory first'}`, () => {
+        for (const selected of ['s', 'h']) {
+            const blocks = [block('sys0'), block('r', { marker: 'category', categoryMode: 'radio' }),
+                block('s', { group: 'r', enabled: selected === 's' }),
+                block('h', { marker: 'chat_history', group: 'r', enabled: selected === 'h' })];
+            // Simulate Memory's insertion immediately before the topmost radio marker.
+            const insertMemory = rows => {
+                const index = rows.findIndex(b => b.id === 'r');
+                return [...rows.slice(0, index), block('memory', { name: '📚 Memory', content: '{{memory_ledger}}' }), ...rows.slice(index)];
+            };
+            const next = worldFirst ? insertMemory(insert(blocks)) : insert(insertMemory(blocks));
+            assert.deepEqual(order(next), ['sys0', 'new', 'memory', 'r', 's', 'h']);
+            for (const id of ['new', 'memory']) assert.equal(next.find(b => b.id === id).group, null);
+            assert.deepEqual(next.filter(b => !['new', 'memory'].includes(b.id)), blocks);
+            const baseline = structuredClone(blocks);
+            const assembled = structuredClone(next);
+            normalizeCategoryBlockStates(baseline);
+            normalizeCategoryBlockStates(assembled);
+            for (const id of ['sys0', 'new', 'memory', selected]) assert.equal(assembled.find(b => b.id === id).enabled, true);
+            assert.deepEqual(assembled.filter(b => !['new', 'memory'].includes(b.id)), baseline);
+        }
+    });
+}
 
 test('R-B: radio tails and next-category boundaries never become insertion exits', () => {
     for (const group of [undefined, null, 'r', 'incorrect']) {
